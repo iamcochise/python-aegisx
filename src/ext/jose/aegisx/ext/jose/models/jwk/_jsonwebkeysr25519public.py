@@ -17,6 +17,7 @@ except ImportError:
         "and sr25519 modules must be installed."
     )
 
+from aegisx.core.crypto import Algorithm
 from aegisx.ext.jose.types._jsonwebalgorithm import JSONWebAlgorithm
 
 from ._jsonwebkeybase import JSONWebKeyBase
@@ -93,7 +94,8 @@ class JSONWebKeySR25519Public(JSONWebKeyBase[
         self,
         signature: bytes,
         message: bytes,
-        alg: JSONWebAlgorithm | None = None
+        *,
+        alg: Algorithm
     ) -> AwaitableBool:
         try:
             return AwaitableBool(sr25519.verify(signature, message, self.x))

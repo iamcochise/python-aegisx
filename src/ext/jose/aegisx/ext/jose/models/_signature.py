@@ -87,13 +87,14 @@ class Signature(pydantic.BaseModel):
         """Filter the given :class:`KeySelector` `selector` to keys
         that can possibly verify this signature.
         """
+        assert self.alg.name
         if not selector: # pragma: no cover
             raise NotVerifiable
         selected = selector.select(
-            algorithms={self.alg},
+            algorithms={self.alg.name},
             key=self.protected.jwk,
             kid=self.protected.kid,
-            crv=self.crv
+            crv=str(self.crv)
         )
         return list(selected)
 

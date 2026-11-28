@@ -14,7 +14,7 @@ from aegisx.ext.jose.models import JWSHeader
 # Section 15.12 ("The JSON Object") of ECMAScript 5.1 [ECMAScript].
 def test_header_parses_last_header_name():
     header = JWSHeader.model_validate_json('{"alg": "RS256", "alg": "RS384"}')
-    assert header.alg == 'RS384'
+    assert str(header.alg) == 'RS384'
 
 # Implementations are required to understand the specific Header
 # Parameters defined by this specification that are designated as "MUST

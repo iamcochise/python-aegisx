@@ -62,7 +62,7 @@ class ECDSASigningAlgorithm(SigningAlgorithm, EllipticCurveAlgorithm):
         prehashed: bool = False
     ):
         assert self.dig
-        assert isinstance(key, EllipticCurvePublicKey)
+        assert isinstance(key, EllipticCurvePublicKey), repr(key)
         if not self.raw:
             n = (key.curve.key_size + 7) // 8
             signature = encode_dss_signature(

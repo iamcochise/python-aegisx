@@ -61,8 +61,9 @@ class JWSValidationBase(pydantic.BaseModel):
                 continue
             leaf = signature.protected.x5c.leaf
             try:
-                key = JSONWebKey(alg=signature.alg, crt=leaf)
+                key = JSONWebKey(alg=signature.alg, key=leaf.public_key())
             except pydantic.ValidationError:
+                raise
                 raise ValueError(
                     'The X.509 signing certificate uses an unsupported '
                     f'key type: {leaf.public_key_algorithm_oid.dotted_string}.'

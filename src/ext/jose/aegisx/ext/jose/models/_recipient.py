@@ -1,16 +1,19 @@
+import functools
 from typing import TYPE_CHECKING
 
 import pydantic
 from libcanonical.types import Base64
 
 from aegisx.ext.jose.types import EncryptionResult
+from aegisx.ext.jose.types import MalformedObject
 from .jwk import JSONWebKey
+from ._basetokenrecipient import BaseTokenRecipient
 from ._jweheader import JWEHeader
 if TYPE_CHECKING:
     from ._jwegeneralserialization import JWEGeneralSerialization
 
 
-class Recipient(pydantic.BaseModel):
+class Recipient(BaseTokenRecipient):
     header: JWEHeader = pydantic.Field(
         default=JWEHeader(),
         title="Header",
@@ -38,7 +41,7 @@ class Recipient(pydantic.BaseModel):
     _epk: JSONWebKey | None = pydantic.PrivateAttr(default=None)
     _encrypted: bool = pydantic.PrivateAttr(default=False)
 
-    @property
+    @functools.cached_property
     def alg(self):
         alg = self.header.alg or self._common.alg
         assert alg is not None, (
@@ -47,15 +50,15 @@ class Recipient(pydantic.BaseModel):
         )
         return alg
 
-    @property
+    @functools.cached_property
     def apu(self):
         return self.header.apu or self._common.apu
 
-    @property
+    @functools.cached_property
     def apv(self):
         return self.header.apv or self._common.apv
 
-    @property
+    @functools.cached_property
     def enc(self):
         enc = self.header.enc or self._common.enc
         assert enc is not None, (
@@ -64,13 +67,9 @@ class Recipient(pydantic.BaseModel):
         )
         return enc
 
-    @property
+    @functools.cached_property
     def epk(self):
         epk = self.header.epk or self._common.epk
-        assert epk is not None, (
-            "Missing `epk` claim was not detected during serialization or "
-            "object construction."
-        )
         return epk
 
     @pydantic.field_serializer('header', when_used='json')
@@ -84,22 +83,13 @@ class Recipient(pydantic.BaseModel):
         )
 
     def add_to_jwe(self, jwe: 'JWEGeneralSerialization'):
-        self._common = jwe.protected
-
-    def derive(self, key: JSONWebKey) -> JSONWebKey:
-        assert self.alg.mode == 'DIRECT_KEY_AGREEMENT', (
-            "Recipient.derive() must not be called with algorithms that "
-            "do not use direct key agreement."
-        )
-        assert self.epk
-        return key.derive_cek(
-            alg=self.alg,
-            enc=self.enc,
-            private=key,
-            public=self.epk,
-            apu=self.apu,
-            apv=self.apv
-        )
+        """Called during :class:`JWEGeneralSerialization` model validation."""
+        self._common = jwe.unprotected | jwe.protected
+        if self.is_key_agreement(self.alg) and not self.epk:
+            raise MalformedObject(
+                'The "epk" header claim must be present with algorithm '
+                f'{self.alg.name}.'
+            )
 
     def get_decryption_input(self, protected: bytes, header: JWEHeader):
         enc = self.header.enc or header.enc
@@ -135,6 +125,11 @@ class Recipient(pydantic.BaseModel):
                 "direct encryption or key agreement algorithms are used, such as "
                 "'dir' or 'ECDH-ES'."
             )
+        if self.is_key_agreement(self.alg):
+            assert self.epk
+            key, _ = key.derive(alg=self.alg, enc=self.enc, epk=self.epk)
+
+
         try:
             self._kek = key
             return JSONWebKey.model_validate({

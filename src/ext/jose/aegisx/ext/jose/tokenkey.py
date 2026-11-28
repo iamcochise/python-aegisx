@@ -10,7 +10,6 @@ from libcanonical.utils.encoding import b64encode_json
 
 from .models import JSONWebKey
 from .types import JWSHeaderDict
-from .types import JSONWebAlgorithm
 
 
 H = TypeVar('H', bound=JWSHeaderDict)
@@ -59,7 +58,7 @@ class TokenKey(pydantic.BaseModel, Generic[H]):
         message = bytes.join(b'.', [protected, payload])
         claims: dict[str, Any] = {
             'protected': bytes.decode(protected, 'ascii'),
-            'signature': b64encode(await self.key.sign(message, JSONWebAlgorithm.validate(alg)), encoder=str)
+            'signature': b64encode(await self.key.sign(message, alg=alg), encoder=str)
         }
         if self.unprotected: # pragma: no cover
             claims['header'] = adapter.dump_python(self.unprotected, mode='json'),

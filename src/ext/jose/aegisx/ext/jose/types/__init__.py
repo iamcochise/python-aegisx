@@ -18,6 +18,7 @@ from ._jwsflattenedserializationdict import JWSFlattenedSerializationDict
 from ._jwsgeneralserializationdict import JWSGeneralSerializationDict
 from ._jweheaderdict import JWEHeaderDict
 from ._jwsheaderdict import JWSHeaderDict
+from ._keyoperationset import KeyOperationSet
 from ._keyoperationtype import KeyOperationType
 from ._keymanagementmode import KeyManagementMode
 from ._keyusetype import KeyUseType
@@ -56,6 +57,7 @@ __all__: list[str] = [
     'JWSGeneralSerializationDict',
     'JWSHeaderDict',
     'KeyManagementMode',
+    'KeyOperationSet',
     'KeyOperationType',
     'KeyUseType',
     'Malformed',

@@ -1,5 +1,6 @@
 from typing import Any
 from typing import ClassVar
+from typing import Literal
 
 import pydantic
 
@@ -17,7 +18,7 @@ class BaseAlgorithm(pydantic.BaseModel, extra='forbid'):
         default=None
     )
 
-    kty: str | None = pydantic.Field(
+    kty: Literal['EC', 'oct', 'OKP', 'RSA'] | None = pydantic.Field(
         default=None
     )
 
@@ -26,6 +27,9 @@ class BaseAlgorithm(pydantic.BaseModel, extra='forbid'):
         if value is not None and str(value) not in cls.__supported_key_types__:
             raise ValueError(f'Unsupported key type: {value}')
         return value
+
+    def cek(self) -> SymmetricEncryptionKey:
+        raise NotImplementedError
 
     def decrypt(
         self,
@@ -40,7 +44,8 @@ class BaseAlgorithm(pydantic.BaseModel, extra='forbid'):
     def encrypt(
         self,
         key: Any,
-        plaintext: bytes
+        plaintext: bytes,
+        aad: bytes | None = None
     ) -> EncryptionResult:
         raise NotImplementedError
 

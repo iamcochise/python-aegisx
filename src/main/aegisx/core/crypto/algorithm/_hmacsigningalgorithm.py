@@ -6,10 +6,16 @@ from ._signingalgorithm import SigningAlgorithm
 
 
 class HMACSigningAlgorithm(SigningAlgorithm):
+    model_config = {'populate_by_name': True}
     __supported_key_types__ = {'oct'}
 
     alg: str | None = pydantic.Field(
         default=None
+    )
+
+    key_length: int = pydantic.Field(
+        default=64,
+        alias='len'
     )
 
     def generate(self) -> SymmetricSigningKey:

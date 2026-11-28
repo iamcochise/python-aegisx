@@ -2,14 +2,14 @@ from typing import Union
 from typing import TYPE_CHECKING
 
 import pydantic
+from aegisx.core.crypto import Algorithm
 
-from ._jsonwebalgorithm import JSONWebAlgorithm
 if TYPE_CHECKING:
     from aegisx.ext.jose.models import JSONWebKey
 
 
 class EncryptionResult(pydantic.BaseModel):
-    alg: JSONWebAlgorithm = pydantic.Field(
+    alg: Algorithm = pydantic.Field(
         default=...
     )
 

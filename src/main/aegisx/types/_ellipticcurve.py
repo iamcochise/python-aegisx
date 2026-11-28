@@ -167,6 +167,11 @@ class EllipticCurve(OIDMapped):
     ):
         return self._name
 
+    def __eq__(self, other: Any):
+        if not isinstance(other, EllipticCurve):
+            return NotImplemented
+        return self._name == other._name
+
     def __str__(self):
         return self._name
 

@@ -35,7 +35,12 @@ class RSAEncryptionAlgorithm(EncryptionAlgorithm):
     def decrypt(self, key: RSAPrivateKey, result: EncryptionResult) -> bytes:
         return key.decrypt(result.ct, padding=self.padding)
 
-    def encrypt(self, key: RSAPublicKey, plaintext: bytes) -> EncryptionResult:
+    def encrypt(
+        self,
+        key: RSAPublicKey,
+        plaintext: bytes,
+        aad: bytes | None = None
+    ) -> EncryptionResult:
         if len(plaintext) > key.key_size:
             raise ValueError(
                 'The plain text must not be longer than the key size of '

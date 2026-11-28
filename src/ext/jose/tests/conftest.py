@@ -433,4 +433,4 @@ def x5c_valid_chain(
         for cert in chain
     ]
 
-    return root_cert, JSONWebKey(private_key=leaf_key), b64_chain
+    return root_cert, JSONWebKey(key=leaf_key), b64_chain

@@ -33,6 +33,28 @@ class ECDHEncryptionAlgorithm(EncryptionAlgorithm):
         default=None
     )
 
+    def derive(
+        self,
+        private: EllipticCurvePrivateKey | X448PrivateKey | X25519PrivateKey,
+        public: EllipticCurvePublicKey | X448PublicKey | X25519PublicKey,
+        otherinfo: bytes,
+        length: int | None = None
+    ) -> SymmetricEncryptionKey:
+        if self.wrp:
+            length = self.wrp.key_length
+        assert length is not None
+        if isinstance(private, EllipticCurvePrivateKey):
+            assert isinstance(public, EllipticCurvePublicKey), repr(type(public))
+            shared_key = private.exchange(ECDH(), public)
+        else:
+            shared_key = private.exchange(public) # type: ignore
+        kdf = ConcatKDFHash(
+            algorithm=SHA256(),
+            length=length,
+            otherinfo=otherinfo,
+        )
+        return SymmetricEncryptionKey(kdf.derive(shared_key))
+
     @overload
     def epk(
         self,
@@ -71,25 +93,3 @@ class ECDHEncryptionAlgorithm(EncryptionAlgorithm):
             return X25519PrivateKey.generate()
         else:
             return generate_private_key(key.curve)
-
-    def derive(
-        self,
-        private: EllipticCurvePrivateKey | X448PrivateKey | X25519PrivateKey,
-        public: EllipticCurvePublicKey | X448PublicKey | X25519PublicKey,
-        otherinfo: bytes,
-        length: int | None = None
-    ) -> SymmetricEncryptionKey:
-        if self.wrp:
-            length = self.wrp.key_length
-        assert length is not None
-        if isinstance(private, EllipticCurvePrivateKey):
-            assert isinstance(public, EllipticCurvePublicKey)
-            shared_key = private.exchange(ECDH(), public)
-        else:
-            shared_key = private.exchange(public) # type: ignore
-        kdf = ConcatKDFHash(
-            algorithm=SHA256(),
-            length=length // 8,
-            otherinfo=otherinfo,
-        )
-        return SymmetricEncryptionKey(kdf.derive(shared_key))

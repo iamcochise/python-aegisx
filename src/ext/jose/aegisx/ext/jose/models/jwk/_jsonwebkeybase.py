@@ -8,8 +8,11 @@ from typing import ClassVar
 from typing import Generic
 from typing import Literal
 from typing import TypeVar
+from typing import Union
+from typing import TYPE_CHECKING
 
 import pydantic
+from aegisx.core.crypto import Algorithm
 from cryptography.hazmat.primitives.hashes import HashAlgorithm
 from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.hashes import SHA384
@@ -22,10 +25,12 @@ from libcanonical.types import HTTPResourceLocator
 from libcanonical.utils.encoding import b64encode
 
 from aegisx.ext.jose.types import EncryptionResult
-from aegisx.ext.jose.types import JSONWebAlgorithm
 from aegisx.ext.jose.types import KeyOperationType
+from aegisx.ext.jose.types import KeyOperationSet
 from aegisx.ext.jose.types import KeyUseType
 from aegisx.ext.jose.types import ThumbprintHashAlgorithm
+if TYPE_CHECKING:
+    from aegisx.ext.jose.models import JSONWebKey
 
 
 K = TypeVar('K')
@@ -72,8 +77,8 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
         )
     )
 
-    key_ops: set[O] = pydantic.Field(
-        default_factory=set,
+    key_ops: KeyOperationSet = pydantic.Field(
+        default_factory=KeyOperationSet,
         title="Key operations",
         description=(
             "The `key_ops` (key operations) parameter identifies the operation(s) "
@@ -102,7 +107,7 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
         )
     )
 
-    alg: JSONWebAlgorithm | None = pydantic.Field(
+    alg: Algorithm | None = pydantic.Field(
         default=None,
         title="Algorithm",
         description=(
@@ -231,8 +236,12 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
     def public_bytes(self):
         return self.get_public_bytes()
 
+    @property
+    def private_key(self):
+        return self.get_private_key()
+
     @classmethod
-    def supports_algorithm(cls, alg: JSONWebAlgorithm) -> bool:
+    def supports_algorithm(cls, alg: Algorithm) -> bool:
         return False
 
     @pydantic.field_validator('exp', mode='before')
@@ -258,27 +267,33 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
         return value
 
     def decrypt(self, result: EncryptionResult) -> Any:
-        raise NotImplementedError
+        return AwaitableBytes(result.alg.decrypt(self.private_key, result))
 
-    def derive_cek(
+    def derive(
         self,
-        alg: JSONWebAlgorithm,
-        enc: JSONWebAlgorithm,
-        private: Any,
-        public: Any,
-        apu: bytes,
-        apv: bytes,
-        ct: EncryptionResult | None = None
-    ) -> Any:
+        alg: Algorithm,
+        enc: Algorithm,
+        apu: bytes = b'',
+        apv: bytes = b'',
+        epk: Union['JSONWebKey', None] = None
+    ) -> tuple[Any, Any]:
         raise NotImplementedError
 
     def encrypt(
         self,
         pt: bytes,
         aad: bytes | None,
-        alg: JSONWebAlgorithm
+        *,
+        alg: Algorithm
     ) -> EncryptionResult:
-        raise NotImplementedError
+        result = alg.encrypt(self.public_key(), plaintext=pt, aad=aad)
+        return EncryptionResult(
+            alg=alg,
+            ct=result.ct,
+            iv=result.iv,
+            tag=result.tag,
+            aad=result.aad,
+        )
 
     def epk(self) -> tuple[Any, Any]:
         """Create an ephemeral keypair to use in a key exchange."""
@@ -291,10 +306,8 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
         """
         raise NotImplementedError
 
-    def get_hash(self, alg: JSONWebAlgorithm):
-        if alg.config.dig is None:
-            raise ValueError(f"Algorithm {alg} does not specify a hash algorithm.")
-        return self.hashes[alg.config.dig]()
+    def get_private_key(self) -> Any:
+        raise NotImplementedError
 
     def get_public_bytes(self) -> Any:
         raise NotImplementedError
@@ -308,8 +321,15 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
     def is_private(self) -> bool:
         return True
 
-    def sign(self, message: bytes, alg: JSONWebAlgorithm | None = None) -> AwaitableBytes:
+    def public_key(self) -> Any:
         raise NotImplementedError
+
+    def sign(
+        self,
+        message: bytes,
+        alg: Algorithm
+    ) -> AwaitableBytes:
+        return AwaitableBytes(alg.sign(self.private_key, message=message))
 
     def thumbprint(
         self,
@@ -324,9 +344,11 @@ class JSONWebKeyBase(pydantic.BaseModel, Generic[K, O, U]): # pragma: no cover
     def verify(
         self,
         signature: bytes,
-        message: bytes
+        message: bytes,
+        *,
+        alg: Algorithm
     ) -> AwaitableBool:
-        raise NotImplementedError
+        return AwaitableBool(alg.verify(self.public_key(), signature, message))
 
     def __bytes__(self) -> bytes:
         raise NotImplementedError

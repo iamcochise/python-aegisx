@@ -3,6 +3,7 @@ from typing import cast
 from typing import overload
 from typing import Any
 from typing import ClassVar
+from typing import Literal
 from typing import Union
 
 import pydantic
@@ -14,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.x448 import X448PublicKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
 
+from aegisx.types import EllipticCurve
 from aegisx.types import DigestAlgorithm
 from aegisx.types import EncryptionResult
 from aegisx.types import SymmetricEncryptionKey
@@ -22,6 +24,7 @@ from ._aesgcmwrapencryptionalgorithm import AESGCMWrapEncryptionAlgorithm
 from ._aeskeywrapencryptionalgorithm import AESKeyWrapEncryptionAlgorithm
 from ._ecdsasigningalgorithm import ECDSASigningAlgorithm
 from ._ecdhencryptionalgorithm import ECDHEncryptionAlgorithm
+from ._edwardscurvesigningalgorithm import EdwardsCurveSigningAlgorithm
 from ._eddsasigningalgorithm import EdDSASigningAlgorithm
 from ._hmacsigningalgorithm import HMACSigningAlgorithm
 from ._rsaencryptionalgorithm import RSAEncryptionAlgorithm
@@ -45,10 +48,15 @@ class Algorithm(
             RSASigningAlgorithm,
             SrDSASigningAlgorithm,
             RSAEncryptionAlgorithm,
+            EdwardsCurveSigningAlgorithm
         ]
     ]
 ):
     __registry__: ClassVar[dict[str, Any]] = {}
+
+    @property
+    def crv(self) -> EllipticCurve | None:
+        return getattr(self.root, 'crv', None)
 
     @property
     def dig(self) -> DigestAlgorithm | None:
@@ -57,6 +65,18 @@ class Algorithm(
     @property
     def key_length(self) -> int | None:
         return getattr(self.root, 'key_length', None)
+
+    @property
+    def kty(self) -> Literal['EC', 'oct', 'OKP', 'RSA'] | None:
+        return self.root.kty
+
+    @property
+    def name(self):
+        return self.root.name
+
+    @property
+    def use(self):
+        return self.root.use
 
     @property
     def wrp(self) -> Union['Algorithm', None]:
@@ -113,8 +133,10 @@ class Algorithm(
                 f'Algorithm {type(self.root).__name__} does not support '
                 'Authenticated Additional Data (AAD).'
             )
-        return self.root.encrypt(key, plaintext)
+        return self.root.encrypt(key, plaintext, aad=aad)
 
+    def cek(self):
+        return self.root.cek()
 
     @overload
     def epk(
@@ -170,8 +192,20 @@ class Algorithm(
     ) -> bool:
         return self.root.verify(key, signature, message, prehashed)
 
+    def __hash__(self):
+        if not self.name:
+            raise NotImplementedError("Can not hash an unnamed algorithm.")
+        return hash(self.name)
+
+    def __str__(self):
+        return self.root.name or 'null'
+
     def __repr__(self):
-        return f'Algorithm(kty="{self.root.kty}", use="{self.root.use}")'
+        match self.root.name is not None:
+            case False:
+                return f'Algorithm(kty="{self.root.kty}", use="{self.root.use}")'
+            case True:
+                return f'Algorithm(name="{self.root.name}")'
 
 
 Algorithm.load_defaults()

@@ -97,13 +97,13 @@ class JWEGeneralSerialization(pydantic.BaseModel):
     @property
     def algorithms(self):
         values: set[str] = {
-            x.header.alg for x in self.recipients
-            if x.header.alg
+            x.header.alg.name for x in self.recipients
+            if x.header.alg and x.header.alg.name
         }
-        if self.unprotected.alg: # pragma: no cover
-            values.add(self.unprotected.alg)
-        if self.protected.alg:
-            values.add(self.protected.alg)
+        if self.unprotected.alg and self.unprotected.alg.name: # pragma: no cover
+            values.add(self.unprotected.alg.name)
+        if self.protected.alg and self.protected.alg.name:
+            values.add(self.protected.alg.name)
         return values
 
     @property
@@ -159,9 +159,11 @@ class JWEGeneralSerialization(pydantic.BaseModel):
                     "and recipient header must be disjoint."
                 )
             if recipient.header.alg:
-                algorithms.add(recipient.header.alg)
+                assert recipient.header.alg.name
+                algorithms.add(recipient.header.alg.name)
             if recipient.header.enc:
-                encryption.add(recipient.header.enc)
+                assert recipient.header.enc.name
+                encryption.add(recipient.header.enc.name)
             recipient.add_to_jwe(self)
 
         if len(encryption) > 1:
@@ -201,6 +203,8 @@ class JWEGeneralSerialization(pydantic.BaseModel):
             "Missing `alg` claim was not detected during serialization or "
             "object construction."
         )
+        if alg.wrp:
+            alg = alg.wrp
         return EncryptionResult(
             alg=alg,
             ct=ct,
@@ -225,7 +229,7 @@ class JWEGeneralSerialization(pydantic.BaseModel):
                 ct=self.ciphertext,
                 iv=self.iv,
                 tag=self.tag,
-                aad=self.protected.encoded,
+                aad=bytes(self.protected.encoded),
             )
         )
         return (self.unprotected | recipient.header) | self.protected, result # type: ignore
@@ -248,8 +252,6 @@ class JWEGeneralSerialization(pydantic.BaseModel):
                     cek = recipient.derive(key)
                 candidates.append(recipient)
                 break
-            if not recipient.might_decrypt(key, self.unprotected | self.protected):
-                continue
             candidates.append(recipient)
         if len(candidates) == 0:
             raise Undecryptable

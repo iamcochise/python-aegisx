@@ -1,4 +1,3 @@
-import time
 from typing import overload
 from typing import Any
 from typing import Literal
@@ -7,20 +6,22 @@ from typing import Union
 
 import pydantic
 from libcanonical.types import AwaitableBytes
+from aegisx.core.crypto import Algorithm
+from aegisx.types import EllipticCurve
 
 from aegisx.ext.jose.types import EncryptionResult
 from aegisx.ext.jose.types import JSONWebAlgorithm
 from aegisx.ext.jose.types import JOSEHeaderDict
 from aegisx.ext.jose.types import ThumbprintHashAlgorithm
-from ._jsonwebkeyedwardscurveprivate import JSONWebKeyEdwardsCurvePrivate
-from ._jsonwebkeyedwardscurvepublic import JSONWebKeyEdwardsCurvePublic
-from ._jsonwebkeyellipticcurveprivate import JSONWebKeyEllipticCurvePrivate
-from ._jsonwebkeyellipticcurveprivate import JSONWebKeyEllipticCurvePublic
-from ._jsonwebkeyrsaprivate import JSONKeyRSAPrivate
-from ._jsonwebkeyrsapublic import JSONKeyRSAPublic
+from ._edwardscurveprivatejwk import EdwardsCurvePrivateJWK
+from ._edwardscurvepublicjwk import EdwardsCurvePublicJWK
+from ._ellipticcurveprivatejwk import EllipticCurvePrivateJWK
+from ._ellipticcurvepublicjwk import EllipticCurvePublicJWK
 from ._jsonwebkeysr25519private import JSONWebKeySR25519Private
 from ._jsonwebkeysr25519public import JSONWebKeySR25519Public
-from ._symmetricencryptionkey import SymmetricEncryptionKey
+from ._rsaprivatejwk import RSAPrivateJWK
+from ._rsapublicjwk import RSAPublicJWK
+from ._symmetricencryptionjwk import SymmetricEncryptionJWK
 from ._symmetricsigningkey import SymmetricSigningKey
 
 
@@ -31,23 +32,23 @@ __all__: list[str] = [
 R = TypeVar('R')
 
 JSONWebKeyType = Union[
-    JSONWebKeyEdwardsCurvePrivate,
-    JSONWebKeyEllipticCurvePrivate,
-    JSONKeyRSAPrivate,
+    EdwardsCurvePrivateJWK,
+    EllipticCurvePrivateJWK,
+    RSAPrivateJWK,
     JSONWebKeySR25519Private,
-    JSONWebKeyEdwardsCurvePublic,
-    JSONWebKeyEllipticCurvePublic,
-    JSONKeyRSAPublic,
+    EdwardsCurvePublicJWK,
+    EllipticCurvePublicJWK,
+    RSAPublicJWK,
     JSONWebKeySR25519Public,
-    SymmetricEncryptionKey,
+    SymmetricEncryptionJWK,
     SymmetricSigningKey
 ]
 
 PUBLIC_KEY_TYPES = (
     #JSONWebKeySR25519Public,
-    JSONKeyRSAPublic,
-    JSONWebKeyEdwardsCurvePublic,
-    JSONWebKeyEllipticCurvePublic
+    RSAPublicJWK,
+    EdwardsCurvePublicJWK,
+    EllipticCurvePublicJWK
 )
 
 
@@ -82,6 +83,10 @@ class JSONWebKey(pydantic.RootModel[JSONWebKeyType]):
         return self.root.nbf
 
     @property
+    def private_key(self):
+        return self.root.private_key
+
+    @property
     def public(self) -> Union['JSONWebKey', None]: # pragma: no cover
         key = None
         if self.is_asymmetric():
@@ -110,106 +115,57 @@ class JSONWebKey(pydantic.RootModel[JSONWebKeyType]):
     def x5t_s256(self):
         return self.root.x5t_s256
 
-    @classmethod
-    def cek(cls, alg: JSONWebAlgorithm, enc: JSONWebAlgorithm):
-        # TODO: Abstract all algorithms to a common Algorithm registry.
-        length = None
-        if enc.cipher == 'AES+CBC':
-            length = enc.length * 2
-        return cls.generate(alg=enc, length=length)
-
     @overload
     @classmethod
-    def generate(
-        cls,
-        alg: JSONWebAlgorithm | str,
-        **kwargs: Any
-    ) -> 'JSONWebKey':  # pragma: no cover
+    def generate(cls, kty: Literal['EC', 'OKP'], crv: str, **kwargs: Any) -> 'JSONWebKey':
         ...
 
     @overload
     @classmethod
-    def generate(
-        cls,
-        kty: Literal['RSA'],
-        length: int = 4096,
-        exponent: int = 65537,
-        **kwargs: Any
-    ) -> 'JSONWebKey': # pragma: no cover
+    def generate(cls, alg: str, **kwargs: Any) -> 'JSONWebKey':
         ...
 
     @overload
     @classmethod
-    def generate(
-        cls,
-        alg: Literal['EdDSA'],
-        crv: Literal['Ed448', 'Ed25519', 'X448', 'X25519', 'Sr25519'],
-        **kwargs: Any
-    ) -> 'JSONWebKey': # pragma: no cover
-        ...
-
-    @overload
-    @classmethod
-    def generate(
-        cls,
-        kty: Literal['EC'],
-        crv: str,
-        *kwargs: Any
-    ) -> 'JSONWebKey': # pragma: no cover
-        ...
-
-    @overload
-    @classmethod
-    def generate(
-        cls,
-        kty: Literal['OKP'],
-        crv: Literal['Ed448', 'Ed25519', 'X448', 'X25519', 'Sr25519']
-    ) -> 'JSONWebKey':
+    def generate(cls, kty: Literal['RSA'], **kwargs: Any) -> 'JSONWebKey':
         ...
 
     @classmethod
     def generate(  # type: ignore
         cls,
         kty: Literal['RSA', 'EC', 'OKP', 'oct'] | None = None,
-        alg: JSONWebAlgorithm | str | None = None,
-        kid: str | None = None,
+        alg: Algorithm | str | None = None,
+        crv: EllipticCurve | str | None = None,
         **kwargs: Any
     ):
-        if not kty and not alg: # pragma: no cover
-            raise ValueError("Either the `kty` or `alg` parameter must be specified.")
-        if isinstance(alg, str):
-            alg = JSONWebAlgorithm.validate(alg)
-        root: JSONWebKeyType | None = None
-        if alg is not None:
-            kty = kty or alg.config.kty
+        if crv is not None and isinstance(crv, str):
+            crv = EllipticCurve.new(crv)
+        if alg is not None and isinstance(alg, str):
+            alg = Algorithm.model_validate(alg)
+            if alg.name is None:
+                raise ValueError('The provided algorithm must be a named algorithm.')
+            kty = kty or alg.kty
+        if crv is not None:
+            # TODO: The assumption that kty=OKP if curve_class is None
+            # might not always be True.
+            match bool(crv.curve_class):
+                case True:
+                    kty = 'EC'
+                case False:
+                    kty = 'OKP'
+            kwargs['crv'] = crv
+        if kty is None:
+            raise TypeError('The "kty" parameter can not be None.')
         match kty:
-            case 'RSA':
-                assert alg is not None
-                root = JSONKeyRSAPrivate.generate(alg=alg, **kwargs)
             case 'EC':
-                assert alg is not None
-                root = JSONWebKeyEllipticCurvePrivate.generate(alg=alg, **kwargs)
-            case 'OKP':
-                alg = alg or JSONWebAlgorithm.validate('EdDSA')
-                match kwargs.get('crv'):
-                    case 'Sr25519':
-                        root = JSONWebKeySR25519Private.generate(alg=alg)
-                    case _: # pragma: no cover
-                        root = JSONWebKeyEdwardsCurvePrivate.generate(alg=alg, **kwargs)
+                root = EllipticCurvePrivateJWK.generate(alg=alg, **kwargs)
             case 'oct':
-                assert alg is not None
-                match alg.config.use:
-                    case 'enc':
-                        root = SymmetricEncryptionKey.generate(alg, **kwargs)
-                    case 'sig':
-                        root = SymmetricSigningKey.generate(alg, length=alg.length)
-            case _: # pragma: no cover
-                raise ValueError(f"Unsupported algorithm: {alg}")
-        assert root is not None
-        root.iat = int(time.time())
-        if kid is not None:
-            root.kid = kid
-        return cls(root=root)
+                root = SymmetricEncryptionJWK.generate(alg=alg, **kwargs)
+            case 'OKP':
+                root = EdwardsCurvePrivateJWK.generate(alg=alg, **kwargs)
+            case 'RSA':
+                root = RSAPrivateJWK.generate(alg=alg, **kwargs)
+        return cls.model_validate(root.model_dump())
 
     def __init__(self, **kwargs: Any):
         # Only here to suppress type warnings.
@@ -250,16 +206,8 @@ class JSONWebKey(pydantic.RootModel[JSONWebKeyType]):
             alg is None or self.root.supports_algorithm(alg)
         ])
 
-    def is_asymmetric(self): # pragma: no cover
-        return self.root.is_asymmetric()
-
-    def is_public(self): # pragma: no cover
-        return type(self.root) in (
-            JSONWebKeyEdwardsCurvePublic,
-            JSONWebKeyEllipticCurvePublic,
-            JSONKeyRSAPublic,
-            JSONWebKeySR25519Public,
-        )
+    def encryption_key(self) -> Any:
+        return self.root.encryption_key()
 
     def json(self): # type: ignore
         return self.model_dump_json( # pragma: no cover
@@ -269,43 +217,76 @@ class JSONWebKey(pydantic.RootModel[JSONWebKeyType]):
     def decrypt(self, result: EncryptionResult):
         return self.root.decrypt(result)
 
-    def derive_cek(
+    def derive(
         self,
-        alg: JSONWebAlgorithm,
-        enc: JSONWebAlgorithm,
-        private: 'JSONWebKey',
-        public: 'JSONWebKey',
+        alg: Algorithm,
+        enc: Algorithm,
         apu: bytes = b'',
         apv: bytes = b'',
-        ct: EncryptionResult | None = None
-    ) -> 'JSONWebKey':
-        return JSONWebKey(
-            root=self.root.derive_cek(alg, enc, private, public, apu, apv, ct=ct)
+        epk: Union['JSONWebKey', None] = None
+    ) -> tuple['JSONWebKey', 'JSONWebKey']:
+        shared, epk = self.root.derive(alg, enc, apu, apv, epk=epk)
+        return (
+            JSONWebKey(root=shared),
+            JSONWebKey(root=epk),
         )
 
     def encrypt(
         self,
         pt: bytes,
         aad: bytes | None = None,
-        alg: JSONWebAlgorithm | None = None
+        alg: Algorithm | None = None
     ) -> EncryptionResult:
         alg = alg or self.alg
-        assert alg is not None
-        return self.root.encrypt(pt, aad, alg)
+        if alg is None:
+            raise TypeError('The "alg" parameter must not be None.')
+        return self.root.encrypt(pt, aad, alg=alg)
 
-    def epk(self) -> tuple['JSONWebKey', Any]:
+    def epk(self) -> tuple['JSONWebKey', 'JSONWebKey']:
         """Create an ephemeral keypair to use in a key exchange."""
-        public, private = self.root.epk()
-        return JSONWebKey(root=public), private
+        private, epk = self.root.epk()
+        return JSONWebKey(root=private), JSONWebKey(root=epk)
 
-    def sign(self, message: bytes, alg: JSONWebAlgorithm | None = None) -> AwaitableBytes:
+    def is_asymmetric(self): # pragma: no cover
+        return self.root.is_asymmetric()
+
+    def is_public(self): # pragma: no cover
+        return type(self.root) in (
+            EdwardsCurvePublicJWK,
+            EllipticCurvePublicJWK,
+            RSAPrivateJWK,
+            JSONWebKeySR25519Public,
+        )
+
+    def sign(
+        self,
+        message: bytes,
+        *,
+        alg: Algorithm | str | None = None,
+        sync: bool = False
+    ) -> AwaitableBytes:
+        alg = alg or self.alg
+        if isinstance(alg, str):
+            alg = Algorithm.model_validate(alg)
+        if alg is None:
+            raise TypeError('The "alg" parameter must not be None.')
         return self.root.sign(message, alg=alg) # type: ignore
 
     def thumbprint(self, using: ThumbprintHashAlgorithm):
         return self.root.thumbprint(using=using)
 
-    def verify(self, signature: bytes, message: bytes, alg: Any):
-        return self.root.verify(signature, message)
+    def verify(
+        self,
+        signature: bytes,
+        message: bytes,
+        alg: Algorithm | str | None = None,
+    ):
+        alg = alg or self.alg
+        if isinstance(alg, str):
+            alg = Algorithm.model_validate(alg)
+        if alg is None:
+            raise TypeError('The "alg" parameter must not be None.')
+        return self.root.verify(signature, message, alg=alg)
 
     def __str__(self):
         return self.root.model_dump_json(
@@ -319,6 +300,11 @@ class JSONWebKey(pydantic.RootModel[JSONWebKeyType]):
 
     def __hash__(self):
         return hash(self.thumbprint('sha256'))
+
+    def __eq__(self, other: Any):
+        if not isinstance(other, JSONWebKey):
+            return NotImplemented
+        return self.thumbprint('sha256') == other.thumbprint('sha256')
 
     def __repr__(self):
         return f'<JSONWebKey: {{"kty": "{self.kty}", "alg": "{self.alg}", "crv": {self.crv}, "use": "{self.use}", "thumbprint": "{self.thumbprint('sha256')}"}}>'

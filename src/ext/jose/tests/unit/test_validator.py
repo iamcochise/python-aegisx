@@ -21,17 +21,17 @@ class CustomTokenSchema(JSONWebToken):
 SIGNERS: list[tuple[JSONWebKey, ...]] = [
     tuple(),
     (
-        JSONWebKey.generate(alg='EdDSA', crv='Ed25519'),
+        JSONWebKey.generate(kty='OKP', crv='Ed25519'),
     ),
     (
-        JSONWebKey.generate(alg='EdDSA', crv='Ed25519', kid='foo'),
+        JSONWebKey.generate(kty='OKP', crv='Ed25519', kid='foo'),
     ),
     (
-        JSONWebKey.generate(alg='EdDSA', crv='Ed25519', x5t=Base64URLEncoded(hashlib.sha1().digest())),
+        JSONWebKey.generate(kty='OKP', alg='EdDSA', crv='Ed25519', x5t=Base64URLEncoded(hashlib.sha1().digest())),
     ),
     (
-        JSONWebKey.generate(alg='EdDSA', crv='Ed25519'),
-        JSONWebKey.generate(alg='ES256'),
+        JSONWebKey.generate(kty='OKP', alg='EdDSA', crv='Ed25519'),
+        JSONWebKey.generate(kty='EC', alg='ES256'),
     ),
 ]
 

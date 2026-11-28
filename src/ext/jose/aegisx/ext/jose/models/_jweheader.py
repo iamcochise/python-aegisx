@@ -2,12 +2,12 @@ from typing import Any
 from typing import ClassVar
 
 import pydantic
+from aegisx.core.crypto import Algorithm
 from libcanonical.types import Base64
 from libcanonical.types import Base64URLEncoded
 from libcanonical.types import HTTPResourceLocator
 from libcanonical.utils.encoding import b64decode_json
 
-from aegisx.ext.jose.types import JSONWebAlgorithm
 from .jwk import JSONWebKey
 from ._joseheader import JOSEHeader
 
@@ -20,11 +20,11 @@ class JWEHeader(JOSEHeader):
         'iv', 'tag', 'p2s', 'p2c'
     }
 
-    alg: JSONWebAlgorithm | None = pydantic.Field(
+    alg: Algorithm | None = pydantic.Field(
         default=None
     )
 
-    enc: JSONWebAlgorithm | None = pydantic.Field(
+    enc: Algorithm | None = pydantic.Field(
         default=None
     )
 

@@ -3,9 +3,9 @@ from typing import Any
 from typing import ClassVar
 
 import pydantic
+from aegisx.core.crypto import Algorithm
 from libcanonical.types import Base64URLEncoded
 
-from aegisx.ext.jose.types import JSONWebAlgorithm
 from aegisx.ext.jose.types import JSONWebKeySetURL
 from aegisx.ext.jose.types import X509CertificateURL
 from aegisx.ext.jose.types import X509CertificateChain
@@ -25,7 +25,7 @@ class JWSHeader(JOSEHeader):
         'populate_by_name': True
     }
 
-    alg: JSONWebAlgorithm | None = pydantic.Field(
+    alg: Algorithm | None = pydantic.Field(
         default=None
     )
 

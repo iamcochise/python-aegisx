@@ -8,7 +8,7 @@ from aegisx.ext.jose import JSONWebToken
 
 @pytest.mark.asyncio
 async def test_encrypt_symmetric():
-    key = JSONWebKey.generate(alg='A128GCM')
+    key = JSONWebKey.generate(alg='A128GCMKW')
     token = await TokenBuilder(bytes)\
         .payload(b'Hello world!')\
         .encrypt(key, enc='A128GCM')\
@@ -28,7 +28,7 @@ async def test_encrypt_asymmetric():
 
 @pytest.mark.asyncio
 async def test_decrypt_symmetric():
-    key = JSONWebKey.generate(alg='A128GCM')
+    key = JSONWebKey.generate(alg='A128GCMKW')
     assert key.use == 'enc'
     token = await TokenBuilder(bytes)\
         .payload(b'Hello world!')\
@@ -43,9 +43,11 @@ async def test_decrypt_symmetric():
 @pytest.mark.asyncio
 async def test_decrypt_asymmetric():
     key = JSONWebKey.generate(alg='ECDH-ES+A128KW', crv='P-256')
+
+    assert key.public
     token = await TokenBuilder(bytes)\
         .payload(b'Hello world!')\
-        .encrypt(key, enc='A128GCM')\
+        .encrypt(key.public, enc='A128GCM')\
         .build()
 
     pt = await TokenValidator(bytes, key=key)\
@@ -55,7 +57,7 @@ async def test_decrypt_asymmetric():
 
 @pytest.mark.asyncio
 async def test_decrypt_jwt():
-    key = JSONWebKey.generate(alg='A128GCM')
+    key = JSONWebKey.generate(alg='A128GCMKW')
     assert key.use == 'enc'
     token = await TokenBuilder(JSONWebToken)\
         .update(iss='https://foo.com')\

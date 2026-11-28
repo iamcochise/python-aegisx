@@ -31,6 +31,9 @@ class AESGCMWrapEncryptionAlgorithm(EncryptionAlgorithm):
         default=...
     )
 
+    def cek(self):
+        return self.generate()
+
     def generate(self):
         return SymmetricEncryptionKey.generate(self.key_length)
 
@@ -51,7 +54,7 @@ class AESGCMWrapEncryptionAlgorithm(EncryptionAlgorithm):
         )
         dec = c.decryptor()
         if result.aad:
-            dec.authenticate_additional_data(result.aad)
+            dec.authenticate_additional_data(bytes(result.aad))
         try:
             return dec.update(result.ct) + dec.finalize()
         except InvalidTag:

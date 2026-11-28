@@ -6,3 +6,4 @@ class EncryptionResult(pydantic.BaseModel):
     iv: bytes = b''
     aad: bytes = b''
     tag: bytes = b''
+    epk: bytes = b''

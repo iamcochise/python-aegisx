@@ -191,48 +191,56 @@ HS256:
   alg: HS256
   kty: oct
   dig: sha256
+  len: 64
   use: sig
 
 HS384:
   alg: HS384
   kty: oct
   dig: sha384
+  len: 64
   use: sig
 
 HS512:
   alg: HS512
   kty: oct
   dig: sha512
+  len: 64
   use: sig
 
 HS256-SHA3:
   alg: HS256
   kty: oct
   dig: sha3_256
+  len: 64
   use: sig
 
 HS384-SHA3:
   alg: HS384
   kty: oct
   dig: sha3_384
+  len: 64
   use: sig
 
 HS512-SHA3:
   alg: HS512
   kty: oct
   dig: sha3_512
+  len: 64
   use: sig
 
 HB256:
   alg: HB256
   kty: oct
   dig: blake2s256
+  len: 64
   use: sig
 
 HB512:
   alg: HB512
   kty: oct
   dig: blake2b512
+  len: 64
   use: sig
 
 RSA1_5:
@@ -261,12 +269,12 @@ RSA-OAEP-384:
   dig: sha384
   use: enc
 
-RSA-OAEP-512:
-  alg: RSA-OAEP-512
-  kty: RSA
-  pad: RSAES-OAEP
-  dig: sha512
-  use: enc
+#RSA-OAEP-512:
+#  alg: RSA-OAEP-512
+#  kty: RSA
+#  pad: RSAES-OAEP
+#  dig: sha512
+#  use: enc
 
 A128KW:
   alg: A128KW
@@ -386,6 +394,11 @@ A256CBC-HS512:
   iv: 16
   dig: sha512
   use: enc
+
+EdDSA:
+  alg: EdDSA
+  kty: OKP
+  use: sig
 
 #1.2.840.113549.1.1.11: *SHA256WITHRSA
 #1.2.840.113549.1.1.12: *SHA384WITHRSA

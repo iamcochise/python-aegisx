@@ -43,6 +43,7 @@ class KeySelector:
         """Filter the :class:`KeySelector` using the given parameters
         and return a new instance.
         """
+        assert isinstance(crv, str) or crv is None
         if not self._candidates:
             return KeySelector([])
         algorithms = set(algorithms or [])
@@ -71,18 +72,18 @@ class KeySelector:
 
         candidates: Iterable[JSONWebKey] = set(self._candidates)
         if algorithms:
-            candidates = filter(lambda key: key.alg in {None, *algorithms}, candidates)
+            candidates = filter(lambda key: key.alg is None or key.alg.name in algorithms, candidates)
 
         if crv:
-            candidates = filter(lambda key: key.crv == crv, candidates)
+            candidates = filter(lambda key: str(key.crv) == crv, candidates)
 
-        # This assumes that a JWK that does not specify the "use"
-        # claim may be used for both signing and encryption
-        # operations.
+        ## This assumes that a JWK that does not specify the "use"
+        ## claim may be used for both signing and encryption
+        ## operations.
         if use:
             candidates = filter(lambda key: key.use == use, candidates)
 
-        # Filter all keys that are not usable at the given date and time.
+        ## Filter all keys that are not usable at the given date and time.
         now = now or int(time.time())
         candidates = filter(
             lambda key: key.exp is None or (key.exp + max_clock_skew) > now,
@@ -103,7 +104,8 @@ class KeySelector:
             if key.kid is not None:
                 self._index[f'kid:{key.kid}'] = key
             if key.alg is not None:
-                self._algorithms[key.alg].append(key)
+                assert key.alg.name
+                self._algorithms[str(key.alg.name)].append(key)
             self._candidates.add(key)
 
     def __bool__(self):

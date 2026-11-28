@@ -1,5 +1,6 @@
 from .jwk import JSONWebKey
 from .jwk import JSONWebKeyPublicType
+from ._basetokenrecipient import BaseTokenRecipient
 from ._jsonwebkeyset import JSONWebKeySet
 from ._jsonwebtoken import JSONWebToken
 from ._jwegeneralserialization import JWEGeneralSerialization
@@ -12,6 +13,7 @@ from ._signature import Signature
 
 
 __all__: list[str] = [
+    'BaseTokenRecipient',
     'JSONWebKey',
     'JSONWebKeyPublicType',
     'JSONWebKeySet',

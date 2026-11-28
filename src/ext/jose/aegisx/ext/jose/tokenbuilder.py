@@ -10,6 +10,7 @@ from typing import TypeVar
 from typing import Unpack
 
 import pydantic
+from aegisx.core.crypto import Algorithm
 from libcanonical.types import HTTPResourceLocator
 from libcanonical.utils.encoding import b64encode
 
@@ -22,7 +23,6 @@ from .models import JWSFlattenedSerialization
 from .models import JWSGeneralSerialization
 from .tokenkey import TokenKey
 from .tokenrecipient import TokenRecipient
-from .types import JSONWebAlgorithm
 from .types import JWEHeaderDict
 from .types import JWSHeaderDict
 from .types import KeyManagementMode
@@ -40,7 +40,7 @@ class TokenBuilder(Generic[T]):
     managed_claims: set[str] = set()
 
     _adapter: pydantic.TypeAdapter[T]
-    _alg: JSONWebAlgorithm | None
+    _alg: Algorithm | None
     _audience: set[HTTPResourceLocator | str]
     _can_add_recipients: bool = True
     _can_add_signatures: bool = True
@@ -48,7 +48,7 @@ class TokenBuilder(Generic[T]):
     _claims: dict[str, Any]
     _compact: bool = False
     _content_type: str | None
-    _enc: JSONWebAlgorithm | None
+    _enc: Algorithm | None
     _epk: JSONWebKey | None
     _encryption_mode: KeyManagementMode
     _issuer: HTTPResourceLocator | None
@@ -148,7 +148,7 @@ class TokenBuilder(Generic[T]):
     ):
         if not self._can_add_recipients:
             raise TypeError('No more recipients may be added.')
-        alg = kwargs.get('alg') or key.alg
+        alg = kwargs.get('alg') or (key.alg.name if key.alg else None)
         enc = kwargs.pop('enc', None)
         if alg is None: # pragma: no cover
             raise TypeError('The "alg" parameter is required.')
@@ -157,8 +157,8 @@ class TokenBuilder(Generic[T]):
         if self._enc is None:
             self.generate_cek(
                 key=key,
-                alg=JSONWebAlgorithm.validate(alg),
-                enc=JSONWebAlgorithm.validate(enc)
+                alg=Algorithm.model_validate(alg),
+                enc=Algorithm.model_validate(enc)
             )
 
         t = key.thumbprint('sha256')
@@ -171,23 +171,25 @@ class TokenBuilder(Generic[T]):
                     exclude_unset=True,
                     exclude_none=True
                 )
+            if key.public:
+                key = key.public
             key.add_to_header(kwargs, include=include or self._include_keys)
             self._recipients[t] = TokenRecipient.fromkey(key, **kwargs)
         return self
 
-    def generate_cek(self, key: JSONWebKey, alg: JSONWebAlgorithm, enc: JSONWebAlgorithm):
+    def generate_cek(self, key: JSONWebKey, alg: Algorithm, enc: Algorithm):
         if self._cek is not None: # pragma: no cover
             raise ValueError(
                 "Can not generate a new Content Encryption Key (CEK) "
                 "as its already declared."
             )
         self._enc = enc
-        match alg.mode:
-            case 'DIRECT_ENCRYPTION':
+        match alg.name:
+            case 'dir':
                 self._alg = alg
                 self._can_add_recipients = False
                 self._cek = key
-            case 'DIRECT_KEY_AGREEMENT':
+            case 'ECDH-ES':
                 if not key.is_asymmetric():
                     raise TypeError(
                         "Direct Key Agreement can not be used with symmetric "
@@ -199,7 +201,7 @@ class TokenBuilder(Generic[T]):
                 self._epk, private = key.epk()
                 self._cek = key.derive_cek(alg, enc, private, key.public)
             case _:
-                self._cek = JSONWebKey.cek(alg, enc)
+                self._cek = JSONWebKey.model_validate({'alg': enc, 'key': enc.cek()})
 
     def issuer(self, iss: HTTPResourceLocator | str):
         if not isinstance(iss, HTTPResourceLocator): # type: ignore
@@ -482,11 +484,12 @@ class TokenBuilder(Generic[T]):
                 assert isinstance(pt, bytes)
 
             assert isinstance(pt, bytes)
+            assert self._enc
             self._plaintext = pt
-            result = await self._cek.encrypt(
-                pt=pt,
+            result = self._enc.encrypt(
+                key=self._cek.encryption_key(),
+                plaintext=pt,
                 aad=b64encode(bytes(protected)),
-                alg=self._enc
             )
             token = {
                 'protected': b64encode(bytes(protected), encoder=str),
