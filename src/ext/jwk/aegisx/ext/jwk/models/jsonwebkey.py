@@ -45,6 +45,12 @@ class JSONWebKey(
             not any([self.root.use, self.root.key_ops, self.root.alg]),
         ])
 
+    def dumps(self, indent: int | None = None):
+        return self.model_dump_json(
+            indent=indent,
+            exclude_none=True
+        )
+
     def is_elliptic_curve(self):
         return self.root.kty in {'EC', 'OKP'}
 
