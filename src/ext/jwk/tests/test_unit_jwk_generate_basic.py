@@ -1,3 +1,5 @@
+from typing import Literal
+
 import pytest
 
 from aegisx.ext import jwk
@@ -75,8 +77,25 @@ def test_generate_symmetric_sync_sig():
 
 @pytest.mark.asyncio
 async def test_generate_symmetric_sig():
-    k = jwk.symmetric(length=32, use='sig')
+    k = await jwk.symmetric(length=32, use='sig', sync=False)
     assert isinstance(k, JSONWebKey)
     assert k.is_symmetric()
+    assert k.can_sign()
+    assert not k.can_encrypt()
+
+
+@pytest.mark.parametrize("alg", ['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'])
+def test_generate_dilithium_sync(alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87']):
+    k = jwk.dilithium(alg)
+    assert isinstance(k, JSONWebKey)
+    assert k.can_sign()
+    assert not k.can_encrypt()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("alg", ['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'])
+async def test_generate_dilithium(alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87']):
+    k = await jwk.dilithium(alg, sync=False)
+    assert isinstance(k, JSONWebKey)
     assert k.can_sign()
     assert not k.can_encrypt()
