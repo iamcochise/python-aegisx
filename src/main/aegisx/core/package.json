@@ -5,7 +5,7 @@
   "author_email": "cochiseruhulessin@gmail.com",
   "url": "https://github.com/iamcochise/python-aegisx",
   "install_requires": [
-    "cryptography",
+    "cryptography>=45.0.0",
     "pydantic>=2",
     "libcanonical @ git+https://github.com/iamcochise/python-canonical.git@0.2.0?#egg=libcanonical-0.2.0&subdirectory=src/libcanonical",
     "pyyaml"
