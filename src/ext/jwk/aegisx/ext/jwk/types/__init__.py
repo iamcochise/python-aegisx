@@ -1,4 +1,3 @@
-from ._encryptionresult import EncryptionResult
 from ._keyoperationtype import KeyOperationType
 from ._keyoperationtype import KeyOperationTypeIterable
 from ._keyoperationset import KeyOperationSet
@@ -9,7 +8,6 @@ from ._thumbprinthashalgorithm import ThumbprintHashAlgorithm
 
 
 __all__: list[str] = [
-    'EncryptionResult',
     'KeyOperationType',
     'KeyOperationTypeIterable',
     'KeyOperationSet',

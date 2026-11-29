@@ -62,13 +62,15 @@ class JSONWebKeyBuilder:
                 k = self._build_dilithium()
             case _:
                 raise NotImplementedError(self._kty)
+        if k.kid is None:
+            k.root.kid = f"urn:ietf:params:oauth:jwk-thumbprint:sha256:{k.root.thumbprint('sha256')}"
         return k
 
     def crv(self, crv: str):
         """Set and validate the elliptic curve name."""
         try:
             self._crv = _CURVE_ADAPTER.validate_python(crv)
-        except pydantic.ValidationError:
+        except pydantic.ValidationError: # pragma: no cover
             raise ValueError(f'Unknown curve: {crv}')
         return self
 
@@ -77,7 +79,7 @@ class JSONWebKeyBuilder:
         iat = round(time.time())
         claims: dict[str, Any] = {
             'alg': self._alg,
-            'key_ops': self._key_ops,
+            'key_ops': self._key_ops or set(),
             'kty': self._kty,
             'kid': self._kid,
             'use': self._use,
@@ -127,12 +129,9 @@ class JSONWebKeyBuilder:
         self._use = use
         return self
 
-    def with_key_ops(self, key_ops: KeyOperationType | Iterable[KeyOperationType] | None):
+    def with_key_ops(self, key_ops: Iterable[KeyOperationType] | None):
         """Set the allowed key operations (``key_ops``)."""
-        if key_ops is not None:
-            if isinstance(key_ops, str):
-                key_ops = {key_ops}
-            self._key_ops = set(key_ops) | (self._key_ops or set())
+        self._key_ops = set(key_ops or set()) | (self._key_ops or set())
         return self
 
     def _build_dilithium(self) -> JSONWebKey:
@@ -212,7 +211,7 @@ class JSONWebKeyBuilder:
         })
 
     def _build_rsa(self) -> JSONWebKey:
-        if self._length is None:
+        if self._length is None: # pragma: no cover
             n = self.__class__.__name__
             raise ValueError(f"Specify the length of the RSA key with {n}.rsa()")
         k = _generate_rsa(public_exponent=65537, key_size=self._length)

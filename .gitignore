@@ -91,3 +91,4 @@ Dockerfile
 docker-compose.yml
 bin/docker-entrypoint
 CHECKSUMS
+.DS_Store
