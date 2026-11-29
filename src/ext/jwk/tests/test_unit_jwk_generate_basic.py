@@ -84,8 +84,8 @@ async def test_generate_symmetric_sig():
     assert not k.can_encrypt()
 
 
-@pytest.mark.parametrize("alg", ['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'])
-def test_generate_dilithium_sync(alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87']):
+@pytest.mark.parametrize("alg", ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'])
+def test_generate_dilithium_sync(alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87']):
     k = jwk.dilithium(alg)
     assert isinstance(k, JSONWebKey)
     assert k.can_sign()
@@ -93,8 +93,8 @@ def test_generate_dilithium_sync(alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("alg", ['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'])
-async def test_generate_dilithium(alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87']):
+@pytest.mark.parametrize("alg", ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'])
+async def test_generate_dilithium(alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87']):
     k = await jwk.dilithium(alg, sync=False)
     assert isinstance(k, JSONWebKey)
     assert k.can_sign()
