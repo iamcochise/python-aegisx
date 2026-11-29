@@ -22,10 +22,10 @@ workflows with confidence and clarity.
 
 The AegisX framework consists of the following packages:
 
-| *Package*         | *Description*                                                                                             |
+| **Package**       | **Description**                                                                                           |
 |-------------------|-----------------------------------------------------------------------------------------------------------|
 | `aegisx`          | Core Python library holding types, protocols and other abstractions.                                      |
-| `aegisx.ext.jwk`  | [Provides an interface to generate JSON Web Keys (JWK)](src/ext/jwk/README.md).                           |
+| `aegisx.ext.jwk`  | [Provides an interface to generate JSON Web Keys (JWK).](src/ext/jwk/)                                    |
 
 ## Getting started
 
