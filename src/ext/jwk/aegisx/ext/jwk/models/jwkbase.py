@@ -206,13 +206,13 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         if self.use is None or self.key_ops.use is None:
             return self
         if self.use not in (self.key_ops.use, None):
-            raise ValueError(f"Key use '{self.use}' is incompatible with key operations '{repr(self.key_ops.use)}'.")
-        return self
+            raise ValueError(f"Key use '{self.use}' is incompatible with key operations {repr(self.key_ops.use)}.")
+        return self # pragma: no cover
 
     @pydantic.model_validator(mode='after')
     def _validate_use_is_empty_on_derive(self):
-        if (self.key_ops & {'deriveBits'}) and self.use:
-            raise ValueError("The 'use' parameter must be empty when specifying deriveBits")
+        if (self.key_ops & {'deriveBits', 'deriveKey'}) and self.use:
+            raise ValueError("The 'use' parameter must be empty when specifying deriveBits or deriveKey")
         return self
 
     def thumbprint(

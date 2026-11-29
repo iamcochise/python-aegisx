@@ -51,5 +51,5 @@ class DilithiumPublicKey(
             case 'ML-DSA-87':
                 if l != 2592: err = True
         if err: # pragma: no cover
-            raise ValueError(f"Invalid private key length for {alg}: {l}")
+            raise ValueError(f"Invalid public key length for {alg}: {l}")
         return self
