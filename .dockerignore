@@ -1,0 +1,12 @@
+env
+leg
+local.sh
+.dockerignore
+.gitignore
+.env
+.git
+.pytest_cache
+.vscode
+**/*.egg-info
+**/__pycache__
+**/*.pyc
