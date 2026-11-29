@@ -1,5 +1,6 @@
 from typing import Awaitable
 from typing import Callable
+from typing import Iterable
 from typing import Literal
 
 from .builder import JSONWebKeyBuilder
@@ -23,7 +24,7 @@ def rsa(
     use: Literal['sig', 'enc', None] = None,
     builder: Callable[[], JSONWebKeyBuilder] | None = None,
     kid: str | None = None,
-    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
@@ -60,7 +61,7 @@ def ec(
     use: Literal['sig', 'enc', None] = None,
     builder: Callable[[], JSONWebKeyBuilder] | None = None,
     kid: str | None = None,
-    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
@@ -96,7 +97,7 @@ def symmetric(
     use: Literal['sig', 'enc'],
     builder: Callable[[], JSONWebKeyBuilder] | None = None,
     kid: str | None = None,
-    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt']] | None = None,
     max_age: int | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
@@ -132,7 +133,7 @@ def dilithium(
     alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'],
     builder: Callable[[], JSONWebKeyBuilder] | None = None,
     kid: str | None = None,
-    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    key_ops: Iterable[Literal['sign', 'verify']] | None = None,
     max_age: int | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
@@ -166,7 +167,7 @@ def _generate(
     builder: JSONWebKeyBuilder,
     kid: str | None = None,
     use: Literal['sig', 'enc', None] = None,
-    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    key_ops: Iterable[str] | None = None,
     max_age: int | None = None,
     sync: bool = True
 ):

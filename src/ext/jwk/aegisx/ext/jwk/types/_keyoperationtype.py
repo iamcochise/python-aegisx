@@ -1,3 +1,4 @@
+from typing import Iterable
 from typing import Literal
 
 
@@ -11,3 +12,5 @@ KeyOperationType = Literal[
     'deriveKey',
     'deriveBits'
 ]
+
+KeyOperationTypeIterable = Iterable[KeyOperationType]

@@ -18,6 +18,15 @@ protocols such as JOSE, OAuth 2.x/OpenID Connect, and PKIX, making it easier
 to implement secure authentication, authorization, and identity management
 workflows with confidence and clarity.
 
+## Overview
+
+The AegisX framework consists of the following packages:
+
+| *Package*         | *Description*                                                                                             |
+|-------------------|-----------------------------------------------------------------------------------------------------------|
+| `aegisx`          | Core Python library holding types, protocols and other abstractions.                                      |
+| `aegisx.ext.jwk`  | [Provides an interface to generate JSON Web Keys (JWK)](src/ext/jwk/README.md).                           |
+
 ## Getting started
 
 The AegisX codebase is organized for clarity and modularity. The core
