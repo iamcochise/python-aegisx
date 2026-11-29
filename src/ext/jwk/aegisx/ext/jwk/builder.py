@@ -4,6 +4,7 @@ from typing import cast
 from typing import Any
 from typing import Callable
 from typing import ClassVar
+from typing import Iterable
 from typing import Literal
 
 import pydantic
@@ -37,17 +38,19 @@ class JSONWebKeyBuilder:
     _crv: EllipticCurve = _CURVE_ADAPTER.validate_python('P-256')
     _kid: str | None = None
     _kty: Literal['EC', 'OKP', 'RSA', 'oct', 'AKP'] = '' # type: ignore
-    _key_ops: KeyOperationType | None = None
+    _key_ops: set[KeyOperationType] | None = None
     _length: int | None = None
     _max_age: int | None = None
     _ss58_prefix: int = 42
     _use: KeyUseType | None = None
-    random: ClassVar[RandomGenerator] = RandomGenerator() 
+    random: ClassVar[RandomGenerator] = RandomGenerator()
 
     async def build(self) -> JSONWebKey:
+        """Build the configured JSON Web Key asynchronously in a worker thread."""
         return await asyncio.to_thread(self.build_sync)
 
     def build_sync(self) -> JSONWebKey:
+        """Build and return the configured JSON Web Key synchronously."""
         match self._kty:
             case 'RSA':
                 k = self._build_rsa()
@@ -62,6 +65,7 @@ class JSONWebKeyBuilder:
         return k
 
     def crv(self, crv: str):
+        """Set and validate the elliptic curve name."""
         try:
             self._crv = _CURVE_ADAPTER.validate_python(crv)
         except pydantic.ValidationError:
@@ -69,8 +73,9 @@ class JSONWebKeyBuilder:
         return self
 
     def defaults(self) -> dict[str, Any]:
+        """Return the common JWK metadata claims based on the builder state."""
         iat = round(time.time())
-        claims: dict[str, str | int | None] = {
+        claims: dict[str, Any] = {
             'alg': self._alg,
             'key_ops': self._key_ops,
             'kty': self._kty,
@@ -80,51 +85,63 @@ class JSONWebKeyBuilder:
             'nbf': iat
         }
         exp: int | None = None
-        if self._max_age:
+        if self._max_age is not None:
             exp = iat + self._max_age
         return {**claims, 'exp': exp}
 
     def dilithium(self, alg: str):
+        """Configure the builder to generate an ML-DSA (AKP) key."""
         self._kty = 'AKP'
         self._alg = alg
         return self
 
     def kid(self, kid: str | None):
+        """Set the key identifier (``kid``) claim."""
         self._kid = kid
         return self
 
     def max_age(self, seconds: int | None):
+        """Set the key lifetime in seconds from creation."""
         self._max_age = seconds
         return self
 
     def ec(self, crv: str):
+        """Configure the builder to generate an EC or OKP key for the given curve."""
         self._kty = 'EC'
         return self.crv(crv)
 
     def rsa(self, length: RSAKeyLength):
+        """Configure the builder to generate an RSA key of the given bit length."""
         self._kty = 'RSA'
         self._length = length
         return self
 
     def symmetric(self, length: int):
+        """Configure the builder to generate a symmetric (``oct``) key of ``length`` bytes."""
         self._kty = 'oct'
+        self._length = length
         return self
 
     def use(self, use: KeyUseType | None):
+        """Set the intended public key use (``'sig'`` or ``'enc'``)."""
         self._use = use
         return self
 
-    def with_key_ops(self, key_ops: KeyOperationType | None):
-        self._key_ops = key_ops
+    def with_key_ops(self, key_ops: KeyOperationType | Iterable[KeyOperationType] | None):
+        """Set the allowed key operations (``key_ops``)."""
+        if key_ops is not None:
+            if isinstance(key_ops, str):
+                key_ops = {key_ops}
+            self._key_ops = set(key_ops)
         return self
 
     def _build_dilithium(self) -> JSONWebKey:
         self._use = 'sig'
-        alg = cast(Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'], self._alg)
+        alg = cast(Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'], self._alg)
         match alg:
             case 'ML-DSA-44':
                 k = MLDSA44PrivateKey.generate()
-            case 'ML-DSA-67':
+            case 'ML-DSA-65':
                 k = MLDSA65PrivateKey.generate()
             case 'ML-DSA-87':
                 k = MLDSA87PrivateKey.generate()
@@ -197,7 +214,7 @@ class JSONWebKeyBuilder:
     def _build_rsa(self) -> JSONWebKey:
         if self._length is None:
             n = self.__class__.__name__
-            raise ValueError(f"Specify the length of the RSA key with {n}.length()")
+            raise ValueError(f"Specify the length of the RSA key with {n}.rsa()")
         k = _generate_rsa(public_exponent=65537, key_size=self._length)
         p = k.private_numbers()
         return JSONWebKey.model_validate({

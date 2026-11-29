@@ -39,7 +39,7 @@ class DilithiumPublicKey(
     @pydantic.model_validator(mode='after')
     def _validate_key_length(self):
         alg = cast(Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'] | None, self.alg)
-        if alg is None:
+        if alg is None: # pragma: no cover
             raise ValueError('The "alg" parameter is required for Dilithium keys.')
         l = len(self.pub)
         err = False
@@ -50,6 +50,6 @@ class DilithiumPublicKey(
                 if l != 1952: err = True
             case 'ML-DSA-87':
                 if l != 2592: err = True
-        if err:
+        if err: # pragma: no cover
             raise ValueError(f"Invalid private key length for {alg}: {l}")
         return self

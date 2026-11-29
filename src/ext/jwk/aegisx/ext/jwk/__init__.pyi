@@ -85,7 +85,7 @@ def symmetric(
 
 @overload
 def dilithium(
-    alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'],
+    alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'],
     builder: Callable[[], JSONWebKeyBuilder] = ...,
     kid: str | None = None,
     key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
@@ -97,7 +97,7 @@ def dilithium(
 
 @overload
 def dilithium(
-    alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'],
+    alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'],
     builder: Callable[[], JSONWebKeyBuilder] = ...,
     kid: str | None = None,
     key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,

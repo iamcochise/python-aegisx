@@ -9,7 +9,11 @@ from . import types
 
 __all__: list[str] = [
     'JSONWebKeyBuilder',
+    'dilithium',
+    'ec',
     'models',
+    'rsa',
+    'symmetric',
     'types'
 ]
 
@@ -36,7 +40,7 @@ def rsa(
         ``'unwrapKey'``, or ``'wrapKey'``).
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
-    :param max_age: The maximum number of seconds until with the key expires.
+    :param max_age: The maximum number of seconds until which the key expires.
     :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
@@ -73,7 +77,7 @@ def ec(
         ``'unwrapKey'``, or ``'wrapKey'``).
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
-    :param max_age: The maximum number of seconds until with the key expires.
+    :param max_age: The maximum number of seconds until which the key expires.
     :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
@@ -109,7 +113,7 @@ def symmetric(
         ``'unwrapKey'``, or ``'wrapKey'``).
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
-    :param max_age: The maximum number of seconds until with the key expires.
+    :param max_age: The maximum number of seconds until which the key expires.
     :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
@@ -125,7 +129,7 @@ def symmetric(
 
 
 def dilithium(
-    alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'],
+    alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'],
     builder: Callable[[], JSONWebKeyBuilder] | None = None,
     kid: str | None = None,
     key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
@@ -143,7 +147,7 @@ def dilithium(
         ``'unwrapKey'``, or ``'wrapKey'``).
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
-    :param max_age: The maximum number of seconds until with the key expires.
+    :param max_age: The maximum number of seconds until which the key expires.
     :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
