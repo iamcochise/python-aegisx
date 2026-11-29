@@ -232,4 +232,4 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         return b64encode(h.digest(), encoder=str)
 
     def __repr__(self) -> str:
-        return f"{self.__class__.__name__}(x5t_sha256={self.thumbprint()})"
+        return f"{self.__class__.__name__}(thumbprint={self.thumbprint()})"

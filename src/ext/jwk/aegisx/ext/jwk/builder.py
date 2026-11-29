@@ -2,6 +2,7 @@ import asyncio
 import time
 from typing import Any
 from typing import Callable
+from typing import ClassVar
 from typing import Literal
 
 import pydantic
@@ -16,6 +17,7 @@ from libcanonical.utils.encoding import b64encode_int
 from libcanonical.utils.loader import import_symbol
 from pydantic import TypeAdapter
 
+from aegisx.core.random import RandomGenerator
 from aegisx.types import EllipticCurve
 from aegisx.ext.jwk.types import RSAKeyLength
 from aegisx.ext.jwk.types import KeyUseType
@@ -30,12 +32,13 @@ class JSONWebKeyBuilder:
     _alg: str | None = None
     _crv: EllipticCurve = _CURVE_ADAPTER.validate_python('P-256')
     _kid: str | None = None
-    _kty: Literal['EC', 'OKP', 'RSA'] = '' # type: ignore
+    _kty: Literal['EC', 'OKP', 'RSA', 'oct'] = '' # type: ignore
     _key_ops: KeyOperationType | None = None
     _length: int | None = None
     _max_age: int | None = None
     _ss58_prefix: int = 42
     _use: KeyUseType | None = None
+    random: ClassVar[RandomGenerator] = RandomGenerator() 
 
     async def build(self) -> JSONWebKey:
         return await asyncio.to_thread(self.build_sync)
@@ -46,6 +49,8 @@ class JSONWebKeyBuilder:
                 k = self._build_rsa()
             case 'EC':
                 k = self._build_ec()
+            case 'oct':
+                k = self._build_symmetric()
             case _:
                 raise NotImplementedError(self._kty)
         return k
@@ -88,6 +93,10 @@ class JSONWebKeyBuilder:
     def rsa(self, length: RSAKeyLength):
         self._kty = 'RSA'
         self._length = length
+        return self
+
+    def symmetric(self, length: int):
+        self._kty = 'oct'
         return self
 
     def use(self, use: KeyUseType | None):
@@ -170,5 +179,12 @@ class JSONWebKeyBuilder:
             'dp': p.dmp1,
             'dq': p.dmq1,
             'qi': p.iqmp,
+            **self.defaults()
+        })
+
+    def _build_symmetric(self) -> JSONWebKey:
+        self._length = self._length or 32
+        return JSONWebKey.model_validate({
+            'k': Base64(self.random.token_bytes(self._length, True)),
             **self.defaults()
         })
