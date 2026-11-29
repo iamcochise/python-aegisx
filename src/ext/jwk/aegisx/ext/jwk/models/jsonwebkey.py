@@ -2,6 +2,8 @@ from typing import Union
 
 import pydantic
 
+from .dilithiumpublickey import DilithiumPublicKey
+from .dilithiumprivatekey import DilithiumPrivateKey
 from .edwardscurveprivatekey import EdwardsCurvePrivateKey
 from .edwardscurvepublickey import EdwardsCurvePublicKey
 from .ellipticcurveprivatekey import EllipticCurvePrivateKey
@@ -22,7 +24,9 @@ class JSONWebKey(
             EdwardsCurvePublicKey,
             EdwardsCurvePrivateKey,
             SymmetricSigningKey,
-            SymmetricEncryptionKey
+            SymmetricEncryptionKey,
+            DilithiumPublicKey,
+            DilithiumPrivateKey
         ]
     ]
 ):

@@ -124,6 +124,40 @@ def symmetric(
     )
 
 
+def dilithium(
+    alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'],
+    builder: Callable[[], JSONWebKeyBuilder] | None = None,
+    kid: str | None = None,
+    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    max_age: int | None = None,
+    sync: bool = True
+) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
+    """Generate an ML-DSA JSON Web Key (JWK).
+
+    :param length: specifies the key size in bits.
+    :param builder: Optional factory callable returning a
+        :class:`JSONWebKeyBuilder` instance. When ``None``,
+        :class:`JSONWebKeyBuilder` is instantiated directly.
+    :param kid: Optional key identifier (``kid``) to assign to the JWK.
+    :param key_ops: Optional intended key operation (``'sign'``, ``'verify'``,
+        ``'unwrapKey'``, or ``'wrapKey'``).
+    :param sync: Whether to build the key synchronously. If ``False``, an
+        awaitable is returned instead.
+    :param max_age: The maximum number of seconds until with the key expires.
+    :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
+        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
+    """
+    kb = builder() if builder is not None else JSONWebKeyBuilder()
+    return _generate(
+        builder=kb.dilithium(alg),
+        kid=kid,
+        key_ops=key_ops,
+        max_age=max_age,
+        sync=sync
+    )
+
+
+
 def _generate(
     builder: JSONWebKeyBuilder,
     kid: str | None = None,

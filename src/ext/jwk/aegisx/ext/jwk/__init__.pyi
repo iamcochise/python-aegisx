@@ -81,3 +81,26 @@ def symmetric(
     max_age: int | None = None,
     sync: Literal[True] = True
 ) -> models.JSONWebKey: ...
+
+
+@overload
+def dilithium(
+    alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'],
+    builder: Callable[[], JSONWebKeyBuilder] = ...,
+    kid: str | None = None,
+    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    max_age: int | None = None,
+    *,
+    sync: Literal[False]
+) -> Awaitable[models.JSONWebKey]: ...
+
+
+@overload
+def dilithium(
+    alg: Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'],
+    builder: Callable[[], JSONWebKeyBuilder] = ...,
+    kid: str | None = None,
+    key_ops: Literal['sign', 'verify', 'unwrapKey', 'wrapKey', None] = None,
+    max_age: int | None = None,
+    sync: Literal[True] = True
+) -> models.JSONWebKey: ...

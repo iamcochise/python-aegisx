@@ -1,5 +1,6 @@
 import asyncio
 import time
+from typing import cast
 from typing import Any
 from typing import Callable
 from typing import ClassVar
@@ -8,6 +9,9 @@ from typing import Literal
 import pydantic
 from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key as _generate_rsa
 from cryptography.hazmat.primitives.asymmetric.ec import generate_private_key as _generate_ec
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey
@@ -32,7 +36,7 @@ class JSONWebKeyBuilder:
     _alg: str | None = None
     _crv: EllipticCurve = _CURVE_ADAPTER.validate_python('P-256')
     _kid: str | None = None
-    _kty: Literal['EC', 'OKP', 'RSA', 'oct'] = '' # type: ignore
+    _kty: Literal['EC', 'OKP', 'RSA', 'oct', 'AKP'] = '' # type: ignore
     _key_ops: KeyOperationType | None = None
     _length: int | None = None
     _max_age: int | None = None
@@ -51,6 +55,8 @@ class JSONWebKeyBuilder:
                 k = self._build_ec()
             case 'oct':
                 k = self._build_symmetric()
+            case 'AKP':
+                k = self._build_dilithium()
             case _:
                 raise NotImplementedError(self._kty)
         return k
@@ -77,6 +83,11 @@ class JSONWebKeyBuilder:
         if self._max_age:
             exp = iat + self._max_age
         return {**claims, 'exp': exp}
+
+    def dilithium(self, alg: str):
+        self._kty = 'AKP'
+        self._alg = alg
+        return self
 
     def kid(self, kid: str | None):
         self._kid = kid
@@ -106,6 +117,25 @@ class JSONWebKeyBuilder:
     def with_key_ops(self, key_ops: KeyOperationType | None):
         self._key_ops = key_ops
         return self
+
+    def _build_dilithium(self) -> JSONWebKey:
+        self._use = 'sig'
+        alg = cast(Literal['ML-DSA-44', 'ML-DSA-67', 'ML-DSA-87'], self._alg)
+        match alg:
+            case 'ML-DSA-44':
+                k = MLDSA44PrivateKey.generate()
+            case 'ML-DSA-67':
+                k = MLDSA65PrivateKey.generate()
+            case 'ML-DSA-87':
+                k = MLDSA87PrivateKey.generate()
+            case _:
+                raise NotImplementedError
+        p = k.public_key()
+        return JSONWebKey.model_validate({
+            **self.defaults(),
+            'pub': Base64(p.public_bytes_raw()),
+            'priv': Base64(k.private_bytes_raw())
+        })
 
     def _build_ec(self) -> JSONWebKey:
         if str(self._crv) in {'X448', 'X25519', 'Ed448', 'Ed25519', 'Sr25519'}:
