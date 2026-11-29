@@ -132,7 +132,7 @@ class JSONWebKeyBuilder:
         if key_ops is not None:
             if isinstance(key_ops, str):
                 key_ops = {key_ops}
-            self._key_ops = set(key_ops)
+            self._key_ops = set(key_ops) | (self._key_ops or set())
         return self
 
     def _build_dilithium(self) -> JSONWebKey:

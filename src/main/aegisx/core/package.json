@@ -7,7 +7,7 @@
   "install_requires": [
     "cryptography",
     "pydantic>=2",
-    "libcanonical>=0.2.0",
+    "libcanonical @ git+https://github.com/iamcochise/python-canonical.git@0.2.0?#egg=libcanonical-0.2.0&subdirectory=src/libcanonical",
     "pyyaml"
   ],
   "extras_require": {
