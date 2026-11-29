@@ -115,7 +115,7 @@ class JSONWebKeyBuilder:
     def _build_okp(self):
         self._kty = 'OKP'
         if str(self._crv) in {'X448', 'X25519'}:
-            self._alg = 'ECDH-ES'
+            self._alg = 'ECDH-ES+A256KW'
             self._use = 'enc'
         if str(self._crv) in {'Ed448', 'Ed25519'}:
             self._alg = 'EdDSA'
