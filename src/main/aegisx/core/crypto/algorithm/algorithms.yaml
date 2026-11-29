@@ -1,0 +1,405 @@
+---
+RS256: &SHA256WITHRSA
+  alg: RS256
+  kty: RSA
+  dig: sha256
+  pad: EMSA-PKCS1-v1_5
+  use: sig
+
+RS384: &SHA384WITHRSA
+  alg: RS384
+  kty: RSA
+  dig: sha384
+  pad: EMSA-PKCS1-v1_5
+  use: sig
+
+RS512: &SHA512WITHRSA
+  alg: RS512
+  kty: RSA
+  dig: sha512
+  pad: EMSA-PKCS1-v1_5
+  use: sig
+
+RS256-SHA3:
+  alg: RS256-SHA3
+  kty: RSA
+  dig: sha3_256
+  pad: EMSA-PKCS1-v1_5
+  use: sig
+
+RS384-SHA3:
+  alg: RS384-SHA3
+  kty: RSA
+  dig: sha3_384
+  pad: EMSA-PKCS1-v1_5
+  use: sig
+
+RS512-SHA3:
+  alg: RS512-SHA3
+  kty: RSA
+  dig: sha3_512
+  pad: EMSA-PKCS1-v1_5
+  use: sig
+
+PS256: &SHA256WITHRSAMGF1
+  alg: PS256
+  kty: RSA
+  dig: sha256
+  pad: EMSA-PSS
+  use: sig
+
+PS384: &SHA384WITHRSAMGF1
+  alg: PS384
+  kty: RSA
+  dig: sha384
+  pad: EMSA-PSS
+  use: sig
+
+PS512: &SHA512WITHRSAMGF1
+  alg: PS512
+  kty: RSA
+  dig: sha512
+  pad: EMSA-PSS
+  use: sig
+
+PS256-SHA3:
+  alg: PS256-SHA3
+  kty: RSA
+  dig: sha3_256
+  pad: EMSA-PSS
+  use: sig
+
+PS384-SHA3:
+  alg: PS384-SHA3
+  kty: RSA
+  dig: sha3_384
+  pad: EMSA-PSS
+  use: sig
+
+PS512-SHA3:
+  alg: PS512-SHA3
+  kty: RSA
+  dig: sha3_512
+  pad: EMSA-PSS
+  use: sig
+
+ES256:
+  alg: ES256
+  kty: EC
+  crv: P-256
+  dig: sha256
+  raw: false
+  use: sig
+
+ES384:
+  alg: ES384
+  kty: EC
+  crv: P-384
+  dig: sha384
+  raw: false
+  use: sig
+
+ES512:
+  alg: ES512
+  kty: EC
+  crv: P-521
+  dig: sha512
+  raw: false
+  use: sig
+
+ES256-SHA3:
+  alg: ES256-SHA3
+  kty: EC
+  crv: P-256
+  dig: sha3_256
+  raw: false
+  use: sig
+
+ES384-SHA3:
+  alg: ES384-SHA3
+  kty: EC
+  crv: P-384
+  dig: sha3_384
+  raw: false
+  use: sig
+
+ES512-SHA3:
+  alg: ES512-SHA3
+  kty: EC
+  crv: P-521
+  dig: sha3_512
+  raw: false
+  use: sig
+
+BS256:
+  alg: BS256
+  kty: EC
+  crv: B-256
+  dig: sha256
+  raw: false
+  use: sig
+
+BS384:
+  alg: BS384
+  kty: EC
+  crv: B-384
+  dig: sha384
+  raw: false
+  use: sig
+
+BS512:
+  alg: BS512
+  kty: EC
+  crv: B-512
+  dig: sha512
+  raw: false
+  use: sig
+
+BS256-SHA3:
+  alg: BS256-SHA3
+  kty: EC
+  crv: B-256
+  dig: sha3_256
+  raw: false
+  use: sig
+
+BS384-SHA3:
+  alg: BS384-SHA3
+  kty: EC
+  crv: B-384
+  dig: sha3_384
+  raw: false
+  use: sig
+
+BS512-SHA3:
+  alg: BS512-SHA3
+  kty: EC
+  crv: B-512
+  dig: sha3_512
+  raw: false
+  use: sig
+
+ES256K:
+  alg: ES256K
+  kty: EC
+  crv: P-256K
+  dig: sha256
+  raw: false
+  use: sig
+
+HS256:
+  alg: HS256
+  kty: oct
+  dig: sha256
+  len: 64
+  use: sig
+
+HS384:
+  alg: HS384
+  kty: oct
+  dig: sha384
+  len: 64
+  use: sig
+
+HS512:
+  alg: HS512
+  kty: oct
+  dig: sha512
+  len: 64
+  use: sig
+
+HS256-SHA3:
+  alg: HS256
+  kty: oct
+  dig: sha3_256
+  len: 64
+  use: sig
+
+HS384-SHA3:
+  alg: HS384
+  kty: oct
+  dig: sha3_384
+  len: 64
+  use: sig
+
+HS512-SHA3:
+  alg: HS512
+  kty: oct
+  dig: sha3_512
+  len: 64
+  use: sig
+
+HB256:
+  alg: HB256
+  kty: oct
+  dig: blake2s256
+  len: 64
+  use: sig
+
+HB512:
+  alg: HB512
+  kty: oct
+  dig: blake2b512
+  len: 64
+  use: sig
+
+RSA1_5:
+  alg: RSA1_5
+  kty: RSA
+  pad: EMSA-PKCS1-v1_5
+  use: enc
+
+RSA-OAEP:
+  alg: RSA-OAEP
+  kty: RSA
+  pad: RSAES-PKCS1-v1_5
+  use: enc
+
+RSA-OAEP-256:
+  alg: RSA-OAEP-256
+  kty: RSA
+  pad: RSAES-OAEP
+  dig: sha256
+  use: enc
+
+RSA-OAEP-384:
+  alg: RSA-OAEP-384
+  kty: RSA
+  pad: RSAES-OAEP
+  dig: sha384
+  use: enc
+
+#RSA-OAEP-512:
+#  alg: RSA-OAEP-512
+#  kty: RSA
+#  pad: RSAES-OAEP
+#  dig: sha512
+#  use: enc
+
+A128KW:
+  alg: A128KW
+  kty: oct
+  cip: AESWRAP
+  len: 16
+  use: enc
+
+A192KW:
+  alg: A192KW
+  kty: oct
+  cip: AESWRAP
+  len: 24
+  use: enc
+
+A256KW:
+  alg: A256KW
+  kty: oct
+  cip: AESWRAP
+  len: 24
+  use: enc
+
+ECDH-ES:
+  alg: ECDH-ES
+  kdf: NIST-800-56-Concatenation-KDF
+  use: enc
+
+ECDH-ES+A128KW:
+  alg: ECDH-ES+A128KW
+  kdf: NIST-800-56-Concatenation-KDF
+  wrp: A128KW
+  use: enc
+
+ECDH-ES+A192KW:
+  alg: ECDH-ES+A192KW
+  kdf: NIST-800-56-Concatenation-KDF
+  wrp: A192KW
+  use: enc
+
+ECDH-ES+A256KW:
+  alg: ECDH-ES+A256KW
+  kdf: NIST-800-56-Concatenation-KDF
+  wrp: A256KW
+  use: enc
+
+A128GCMKW:
+  alg: A128GCMKW
+  kty: oct
+  cip: AES+GCM
+  len: 16
+  iv: 12
+  use: enc
+
+A192GCMKW:
+  alg: A192GCMKW
+  kty: oct
+  cip: AES+GCM
+  len: 24
+  iv: 12
+  use: enc
+
+A256GCMKW:
+  alg: A256GCMKW
+  kty: oct
+  cip: AES+GCM
+  len: 32
+  iv: 12
+  use: enc
+
+A128GCM:
+  alg: A128GCM
+  kty: oct
+  cip: AES+GCM
+  len: 16
+  iv: 12
+  use: enc
+
+A192GCM:
+  alg: A192GCM
+  kty: oct
+  cip: AES+GCM
+  len: 24
+  iv: 12
+  use: enc
+
+A256GCM:
+  alg: A256GCM
+  kty: oct
+  cip: AES+GCM
+  len: 32
+  iv: 12
+  use: enc
+
+A128CBC-HS256:
+  alg: A128CBC-HS256
+  kty: oct
+  cip: AES+CBC
+  len: 32
+  iv: 16
+  dig: sha256
+  use: enc
+
+A192CBC-HS384:
+  alg: A192CBC-HS384
+  kty: oct
+  cip: AES+CBC
+  len: 48
+  iv: 16
+  dig: sha384
+  use: enc
+
+A256CBC-HS512:
+  alg: A256CBC-HS512
+  kty: oct
+  cip: AES+CBC
+  len: 64
+  iv: 16
+  dig: sha512
+  use: enc
+
+EdDSA:
+  alg: EdDSA
+  kty: OKP
+  use: sig
+
+#1.2.840.113549.1.1.11: *SHA256WITHRSA
+#1.2.840.113549.1.1.12: *SHA384WITHRSA
+#1.2.840.113549.1.1.13: *SHA512WITHRSA
