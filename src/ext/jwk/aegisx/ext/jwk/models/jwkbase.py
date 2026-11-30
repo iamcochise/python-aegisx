@@ -7,8 +7,9 @@ from typing import TypeVar
 
 import pydantic
 from libcanonical.types import Base64
-from libcanonical.types import Base64URLEncoded
+from libcanonical.types import StandardBase64
 from libcanonical.types import HTTPResourceLocator
+from libcanonical.types import NumericDate
 from libcanonical.utils.encoding import b64encode
 
 from aegisx.ext.jwk.types import KeyOperationType
@@ -111,7 +112,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    x5c: list[Base64] | None = pydantic.Field(
+    x5c: list[StandardBase64] | None = pydantic.Field(
         default=None,
         title="X.509 Certificate Chain",
         description=(
@@ -129,7 +130,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    x5t: Base64URLEncoded | None = pydantic.Field(
+    x5t: Base64 | None = pydantic.Field(
         default=None,
         title="X.509 Certificate SHA-1 Thumbprint",
         description=(
@@ -144,9 +145,11 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         max_length=20
     )
 
-    x5t_s256: Base64URLEncoded | None = pydantic.Field(
+    x5t_s256: Base64 | None = pydantic.Field(
         default=None,
         title="X.509 Certificate SHA-256 Thumbprint",
+        min_length=32,
+        max_length=32,
         description=(
             "The `x5t#S256` (X.509 certificate SHA-256 thumbprint) parameter "
             "is a base64url-encoded SHA-256 thumbprint (a.k.a. digest) of the "
@@ -159,7 +162,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         alias='x5t#S256'
     )
 
-    exp: int | None = pydantic.Field(
+    exp: NumericDate | None = pydantic.Field(
         default=None,
         title="Expires",
         description=(
@@ -175,7 +178,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    nbf: int | None = pydantic.Field(
+    nbf: NumericDate | None = pydantic.Field(
         default=None,
         title="Not before",
         description=(
@@ -190,7 +193,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    iat: int | None = pydantic.Field(
+    iat: NumericDate | None = pydantic.Field(
         default=None,
         title="Issued at",
         description=(
