@@ -16,6 +16,7 @@ from ._oidmapped import OIDMapped
 class DigestAlgorithm(OIDMapped):
     __module__: str = 'aegisx.types'
     __oid__mapping__ = {
+        '1.3.14.3.2.26'             : ('oid', 'sha1'),
         '2.16.840.1.101.3.4.2.1'    : ('oid', 'sha256'),
         '2.16.840.1.101.3.4.2.2'    : ('oid', 'sha384'),
         '2.16.840.1.101.3.4.2.3'    : ('oid', 'sha512'),
@@ -24,6 +25,7 @@ class DigestAlgorithm(OIDMapped):
         '2.16.840.1.101.3.4.2.10'   : ('oid', 'sha3_512'),
         '1.3.6.1.4.1.1722.12.2.1.16': ('oid', 'blake2b512'),
         '1.3.6.1.4.1.1722.12.2.2.8' : ('oid', 'blake2s256'),
+        'sha1'                      : ('', 'sha1'),
         'sha256'                    : ('', 'sha256'),
         'sha384'                    : ('', 'sha384'),
         'sha512'                    : ('', 'sha512'),
@@ -35,6 +37,7 @@ class DigestAlgorithm(OIDMapped):
     }
 
     __cryptography_hashes__: dict[str, tuple[type[hashes.HashAlgorithm], list[Any]]] = {
+        'sha1'      : (hashes.SHA1, []),
         'sha256'    : (hashes.SHA256, []),
         'sha384'    : (hashes.SHA384, []),
         'sha512'    : (hashes.SHA512, []),

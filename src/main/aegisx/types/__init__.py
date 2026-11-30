@@ -1,6 +1,9 @@
+from ._certificateurn import CertificateURN
 from ._digestalgorithm import DigestAlgorithm
 from ._ellipticcurve import EllipticCurve
 from ._encryptionresult import EncryptionResult
+from ._generalname import parse_rfc5280_generalname
+from ._generalname import GeneralNameAnnotation
 from ._paddingalgorithm import PaddingAlgorithm
 from ._plainbase64 import PlainBase64
 from ._spaceseparatedset import SpaceSeparatedSet
@@ -9,12 +12,16 @@ from ._sr25519publickey import Sr25519PublicKey
 from ._symmetricencryptionkey import SymmetricEncryptionKey
 from ._symmetricsigningkey import SymmetricSigningKey
 from ._undecryptable import Undecryptable
+from ._x500name import X500Name
 
 
 __all__: list[str] = [
+    'parse_rfc5280_generalname',
+    'CertificateURN',
     'DigestAlgorithm',
     'EllipticCurve',
     'EncryptionResult',
+    'GeneralNameAnnotation',
     'PaddingAlgorithm',
     'PlainBase64',
     'SpaceSeparatedSet',
@@ -23,4 +30,5 @@ __all__: list[str] = [
     'SymmetricEncryptionKey',
     'SymmetricSigningKey',
     'Undecryptable',
+    'X500Name',
 ]
