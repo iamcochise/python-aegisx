@@ -13,6 +13,12 @@ if TYPE_CHECKING:
 
 
 class JSONWebToken(pydantic.BaseModel):
+    """Represents a JSON Web Token (JWT) and the core claims registered in the IANA
+    JSON Web Token Claims registry.
+    """
+    __module__: str = 'aegisx.ext.jwt'
+    model_config = {'extra': 'allow'}
+
     iss: StringOrURI | None = None
     aud: AudienceSet = AudienceSet()
     sub: StringOrURI | None = None
