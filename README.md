@@ -37,6 +37,14 @@ in `./src/ext`, while pluggable cryptographic backend implementations live
 in `./src/backends`, allowing for flexible integration with various
 crypto providers.
 
+A Docker container holding all packages and their dependencies may be used
+to quickly explore the functionalities of `aegisx`:
+
+```bash
+docker run --rm -it cochise/python-aegisx:playground
+```
+
+
 To set up a local development environment for all components, run the
 following command in the terminal of your choice:
 
@@ -44,7 +52,9 @@ following command in the terminal of your choice:
 make
 ```
 
-### Release cycle
+## Release cycle
+
+### Release stages
 
 AegisX follows a structured three-phase release process for all components:
 
