@@ -8,3 +8,4 @@ API Documentation
    :caption: Contents:
 
    ext/jwk
+   ext/jwt

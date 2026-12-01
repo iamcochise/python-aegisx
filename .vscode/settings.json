@@ -9,6 +9,7 @@
         "${workspaceFolder}/src/ext/ioc/",
         "${workspaceFolder}/src/ext/jose/",
         "${workspaceFolder}/src/ext/jwk/",
+        "${workspaceFolder}/src/ext/jwt/",
         "${workspaceFolder}/src/ext/tsp/",
         "${workspaceFolder}/src/ext/typer/",
         "${workspaceFolder}/src/ext/oauth/",
