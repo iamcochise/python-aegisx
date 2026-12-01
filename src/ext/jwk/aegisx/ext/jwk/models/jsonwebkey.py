@@ -43,6 +43,11 @@ class JSONWebKey(
         return getattr(self.root, 'crv', None)
 
     @property
+    def key_ops(self):
+        """The ``key_ops`` (key operations) claim of the JWK."""
+        return self.root.key_ops
+
+    @property
     def kid(self):
         """The ``kid`` (key ID) claim of the JWK."""
         return self.root.kid
