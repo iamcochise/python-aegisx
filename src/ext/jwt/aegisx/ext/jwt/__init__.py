@@ -49,6 +49,12 @@ def validate(
 ) -> T:
     """Validate and decode a JSON Web Token claims payload against a validation policy.
 
+    .. code:: python
+
+        from aegisx.ext import jwt
+
+        t = jwt.validate({'iss': 'foo'})
+
     :param t: The JWT claims payload as a dictionary or Base64-encoded JSON bytes.
     :param required: Optional set of claim names that must be present. Ignored
         when ``policy`` is provided.
@@ -87,3 +93,23 @@ def validate(
             'scope': scope
         })
     return adapter.validate_python(t, context=policy, extra=policy.extra)
+
+
+def create(
+    claims: dict[str, Any],
+    *,
+    cls: type[T] = JSONWebToken,
+    extra: Literal['allow', 'forbid', 'ignore'] = 'forbid'
+) -> T:
+    """Create and validate a JSON Web Token model from a dictionary of claims.
+
+    :param claims: Dictionary containing the JWT claims to validate.
+    :param cls: The target :class:`JSONWebToken` model class (or subclass) to
+        instantiate. Defaults to :class:`JSONWebToken`.
+    :param extra: Policy for handling unknown claims (``'allow'``, ``'forbid'``,
+        or ``'ignore'``). Defaults to ``'forbid'``.
+    :return: A validated instance of ``cls``.
+    """
+    a: pydantic.TypeAdapter[T] = pydantic.TypeAdapter(cls)
+    p = JSONWebTokenValidationPolicy(action='create', extra=extra)
+    return a.validate_python(claims, context=p, extra=p.extra)

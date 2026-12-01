@@ -9,13 +9,14 @@ from aegisx.ext import jwt
 
 @pytest.mark.parametrize("claims", [
     {'iss': "foo"},
+    {'foo': "bar"},
 ])
 def test_serialize_preserves_claims(
     claims: dict[str, Any]
 ):
-    t1 = jwt.validate(claims)
-    t2 = jwt.validate(t1.serialize())
-    assert t1.iss == t2.iss
+    t1 = jwt.create(claims, extra='allow')
+    t2 = jwt.validate(t1.serialize(), extra='allow')
+    assert t1 == t2
 
 
 def test_single_audience_is_serialized_to_string():
