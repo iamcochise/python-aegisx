@@ -1,14 +1,41 @@
+"""
+The :mod:`aegisx.ext.jwk` package exposes a public interface to generate
+JSON Web Keys (JWKs).
+
+Functions
+---------
+
+.. autofunction:: dilithium
+
+.. autofunction:: ec
+
+.. autofunction:: rsa
+
+.. autofunction:: symmetric
+
+
+Classes
+-------
+
+.. autoclass:: JSONWebKey
+    :members:
+    :member-order: groupwise
+    :exclude-members: model_config
+
+"""
 from typing import Awaitable
 from typing import Callable
 from typing import Iterable
 from typing import Literal
 
 from .builder import JSONWebKeyBuilder
+from .models import JSONWebKey
 from .types import RSAKeyLength
 from . import models
 from . import types
 
 __all__: list[str] = [
+    'JSONWebKey',
     'JSONWebKeyBuilder',
     'dilithium',
     'ec',
@@ -42,7 +69,7 @@ def rsa(
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
     :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
+    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
     kb = builder() if builder is not None else JSONWebKeyBuilder()
@@ -79,7 +106,7 @@ def ec(
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
     :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
+    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
     kb = builder() if builder is not None else JSONWebKeyBuilder()
@@ -97,7 +124,7 @@ def symmetric(
     use: Literal['sig', 'enc'],
     builder: Callable[[], JSONWebKeyBuilder] | None = None,
     kid: str | None = None,
-    key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt']] | None = None,
+    key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey']] | None = None,
     max_age: int | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
@@ -111,11 +138,11 @@ def symmetric(
         :class:`JSONWebKeyBuilder` is instantiated directly.
     :param kid: Optional key identifier (``kid``) to assign to the JWK.
     :param key_ops: Optional intended key operation (``'sign'``, ``'verify'``,
-        ``'unwrapKey'``, or ``'wrapKey'``).
+        ``encrypt``, ``decrypt``, ``'unwrapKey'``, or ``'wrapKey'``).
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
     :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
+    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
     kb = builder() if builder is not None else JSONWebKeyBuilder()
@@ -144,12 +171,11 @@ def dilithium(
         :class:`JSONWebKeyBuilder` instance. When ``None``,
         :class:`JSONWebKeyBuilder` is instantiated directly.
     :param kid: Optional key identifier (``kid``) to assign to the JWK.
-    :param key_ops: Optional intended key operation (``'sign'``, ``'verify'``,
-        ``'unwrapKey'``, or ``'wrapKey'``).
+    :param key_ops: Optional intended key operation (``'sign'`` or ``'verify'``).
     :param sync: Whether to build the key synchronously. If ``False``, an
         awaitable is returned instead.
     :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.models.JSONWebKey`, or an
+    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
         :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
     """
     kb = builder() if builder is not None else JSONWebKeyBuilder()
