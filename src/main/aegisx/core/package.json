@@ -5,9 +5,12 @@
   "author_email": "cochiseruhulessin@gmail.com",
   "url": "https://github.com/iamcochise/python-aegisx",
   "install_requires": [
+    "anyio>=4.16.0",
     "cryptography>=45.0.0",
     "pydantic>=2",
     "libcanonical @ git+https://github.com/iamcochise/python-canonical.git@0.2.0?#egg=libcanonical-0.2.0&subdirectory=src/libcanonical",
+    "pyasn1",
+    "pyasn1_modules",
     "pyyaml"
   ],
   "extras_require": {
@@ -15,7 +18,8 @@
       "pytest",
       "pytest_asyncio",
       "pytest-cov",
-      "coverage"
+      "coverage",
+      "setuptools"
     ]
   },
   "entry_points": {
@@ -33,6 +37,7 @@
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Communications",
     "Topic :: Office/Business :: Financial",

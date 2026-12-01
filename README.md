@@ -25,6 +25,7 @@ The AegisX framework consists of the following packages:
 | **Package**       | **Description**                                                                                           |
 |-------------------|-----------------------------------------------------------------------------------------------------------|
 | `aegisx.ext.jwk`  | [Provides an interface to generate JSON Web Keys (JWK).](src/ext/jwk/)                                    |
+| `aegisx.ext.jwt`  | [Create, validate and inspect JSON Web Tokens (JWT).](src/ext/jwt/)                                       |
 
 ## Getting started
 
