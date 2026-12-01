@@ -77,7 +77,8 @@ class JSONWebKey(
         """Serialize the JWK to a JSON string, omitting ``None`` fields."""
         return self.model_dump_json(
             indent=indent,
-            exclude_none=True
+            exclude_none=True,
+            exclude_defaults=True
         )
 
     def is_elliptic_curve(self):
