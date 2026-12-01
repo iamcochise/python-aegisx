@@ -85,19 +85,3 @@ version, and bug fixes or minor improvements increment the **patch** version.
 This versioning scheme applies to the core framework as well as all officially
 maintained extensions and backends, allowing developers to confidently manage
 dependencies and track changes over time.
-
-
-### CVE-Aware Dependency Management
-
-The `aegisx.ext.cve` package provides curated dependency pinning to exclude
-known CVEs from the AegisX dependency tree. These pins are not applied to other
-packages in the framework to preserve backward compatibility and give
-implementers the flexibility to enforce their own security policies.
-
-For high-security environments, it is strongly recommended to install the
-`aegisx.ext.cve` package to ensure that all dependencies meet stricter
-vulnerability constraints.
-
-The only exemption to this rule are CVEs in `aegisx` or one of its
-packages. In such a case a patch is submitted and all dependants
-must pin the new version.
