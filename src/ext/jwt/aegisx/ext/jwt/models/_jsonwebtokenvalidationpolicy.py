@@ -22,6 +22,10 @@ class JSONWebTokenValidationPolicy(pydantic.BaseModel):
         default='use'
     )
 
+    required: set[str] | None = pydantic.Field(
+        default=None
+    )
+
     audience: set[str] | None = pydantic.Field(
         default=None
     )
@@ -39,4 +43,10 @@ class JSONWebTokenValidationPolicy(pydantic.BaseModel):
     )
 
     def enforce(self, subject: 'JSONWebToken'):
-        pass
+        if self.required:
+            fields_provided: set[str] = set(subject.model_fields_set)
+            fields_missing = fields_provided - self.required
+            if fields_missing:
+                raise ValueError(
+                    f"Missing required claims: {', '.join(sorted(fields_missing))}"
+                )
