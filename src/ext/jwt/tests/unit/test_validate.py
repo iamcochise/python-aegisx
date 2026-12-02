@@ -39,6 +39,11 @@ def test_validate_raises_exception_on_syntax_errors(
         jwt.validate(v)
 
 
+def test_validate_required_fields():
+    with pytest.raises(pydantic.ValidationError):
+        jwt.validate({'iss': 'foo'}, required={'sub'})
+
+
 def test_expired_token_is_rejected():
     with pytest.raises(pydantic.ValidationError):
         jwt.validate({
