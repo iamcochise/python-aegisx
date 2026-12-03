@@ -12,6 +12,7 @@ def test_properties(k: JSONWebKey):
     assert a.kid == k.kid
     assert a.kty == k.kty
     assert a.use == k.use
+    assert a.key_ops == k.key_ops
 
 
 def test_dumps_and_load(k: JSONWebKey):

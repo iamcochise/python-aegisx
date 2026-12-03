@@ -5,6 +5,7 @@
     "author_email": "cochiseruhulessin@gmail.com",
     "url": "https://github.com/iamcochise/python-aegisx",
     "install_requires": [
+      "aegisx.ext.jwa",
       "cryptography",
       "pydantic>=2",
       "py-sr25519-bindings>=0.2.0,<1",

@@ -6,6 +6,7 @@ from typing import Literal
 from typing import TypeVar
 
 import pydantic
+from aegisx.ext.jwa import JSONWebAlgorithm
 from libcanonical.types import Base64
 from libcanonical.types import StandardBase64
 from libcanonical.types import HTTPResourceLocator
@@ -81,7 +82,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    alg: str | None = pydantic.Field(
+    alg: JSONWebAlgorithm | None = pydantic.Field(
         default=None,
         title="Algorithm",
         description=(

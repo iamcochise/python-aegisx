@@ -6,6 +6,7 @@ from typing import overload
 
 from . import models
 from .builder import JSONWebKeyBuilder
+from .models import JSONWebKey
 from .types import RSAKeyLength
 
 

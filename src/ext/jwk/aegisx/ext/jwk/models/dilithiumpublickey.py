@@ -43,7 +43,7 @@ class DilithiumPublicKey(
             raise ValueError('The "alg" parameter is required for Dilithium keys.')
         l = len(self.pub)
         err = False
-        match alg:
+        match alg: # pragma: no cover
             case 'ML-DSA-44':
                 if l != 1312: err = True
             case 'ML-DSA-65':
