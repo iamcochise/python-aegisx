@@ -1,0 +1,97 @@
+import pydantic
+from libcanonical.types import Base64
+from libcanonical.types import HTTPSResourceLocator
+from libcanonical.utils.encoding import b64encode
+
+from aegisx.types import X509Certificate
+from aegisx.ext.jwa import JSONWebAlgorithm
+from aegisx.ext.jwk.models import JSONWebKey
+
+
+class JOSEHeader(pydantic.BaseModel):
+    alg: JSONWebAlgorithm | None = pydantic.Field(
+        default=None
+    )
+
+    jku: HTTPSResourceLocator | None = pydantic.Field(
+        default=None
+    )
+
+    jwk: JSONWebKey | None = pydantic.Field(
+        default=None
+    )
+
+    kid: str | None = pydantic.Field(
+        default=None
+    )
+
+    x5u: HTTPSResourceLocator | None = pydantic.Field(
+        default=None
+    )
+
+    x5c: list[X509Certificate] | None = pydantic.Field(
+        default=None
+    )
+
+    x5t: Base64 | None = pydantic.Field(
+        default=None,
+        max_length=20,
+        min_length=20
+    )
+
+    x5t_s256: Base64 | None = pydantic.Field(
+        default=None,
+        max_length=32,
+        min_length=32,
+        alias='x5t#S256'
+    )
+
+    typ: str | None = pydantic.Field(
+        default=None
+    )
+
+    cty: str | None = pydantic.Field(
+        default=None
+    )
+
+    crit: set[str] | None = pydantic.Field(
+        default=None
+    )
+
+    @property
+    def claims_set(self) -> set[str]:
+        """Return the set of explicitly provided header parameter names (using aliases)."""
+        fields = type(self).model_fields
+        return {
+            (fields[x].alias or x) if x in fields else x
+            for x in self.model_fields_set
+        }
+
+    @pydantic.field_serializer('crit', when_used='unless-none')
+    def serialize_crit(self, crit: set[str]):
+        """Serialize ``crit`` as a sorted list of parameter names."""
+        return list(sorted(crit))
+
+    @pydantic.model_validator(mode='after')
+    def validate_critical_claims(self):
+        """Validate that all parameters listed in ``crit`` are set on the header."""
+        if self.crit and (unsupported := (self.crit - self.claims_set)):
+            raise ValueError(f'Unsupported header parameter: {sorted(unsupported)}')
+        return self
+
+    def is_disjoint(self, header: 'JOSEHeader'):
+        """Return ``True`` if this header and ``header`` share no explicitly set fields."""
+        return self.model_fields_set.isdisjoint(header.model_fields_set)
+
+    def encode(self) -> bytes:
+        """Serialize explicitly set header parameters to Base64-encoded UTF-8 JSON bytes."""
+        return b64encode(
+            self.model_dump_json(
+                by_alias=True,
+                exclude_computed_fields=True,
+                exclude_unset=True,
+                exclude_none=True
+            ),
+            encoder=bytes,
+            encoding='utf-8'
+        )
