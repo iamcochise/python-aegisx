@@ -3,6 +3,7 @@ from typing import Literal
 import pydantic
 from libcanonical.types import Base64
 
+from aegisx.types import SymmetricSigningKey as SymmetricSigningKeyImpl
 from .jwkbase import JWKBase
 
 
@@ -24,3 +25,7 @@ class SymmetricSigningKey(
             "of the octet sequence containing the key value."
         )
     )
+
+    @property
+    def impl(self):
+        return SymmetricSigningKeyImpl(k=self.k)

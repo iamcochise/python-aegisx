@@ -5,6 +5,7 @@ from cryptography.exceptions import InvalidSignature
 
 
 class SymmetricSigningKey:
+    __module__: str = 'aegisx.types'
 
     @classmethod
     def generate(cls):
@@ -30,3 +31,6 @@ class SymmetricSigningKey:
         m = self.sign(message, dig)
         if not secrets.compare_digest(m, signature):
             raise InvalidSignature
+
+    def __repr__(self):
+        return f'<SymmetricSigningKey({len(self.k * 8)})>'

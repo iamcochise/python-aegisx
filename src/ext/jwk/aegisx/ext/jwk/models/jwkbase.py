@@ -1,18 +1,21 @@
 import hashlib
 import json
+from typing import Any
 from typing import ClassVar
 from typing import Generic
 from typing import Literal
 from typing import TypeVar
 
 import pydantic
-from aegisx.ext.jwa import JSONWebAlgorithm
+from cryptography.exceptions import InvalidSignature
 from libcanonical.types import Base64
 from libcanonical.types import StandardBase64
 from libcanonical.types import HTTPResourceLocator
 from libcanonical.types import NumericDate
 from libcanonical.utils.encoding import b64encode
 
+from aegisx.bases import Algorithm
+from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.types import KeyOperationType
 from aegisx.ext.jwk.types import KeyOperationSet
 from aegisx.ext.jwk.types import KeyUseType
@@ -205,6 +208,10 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
+    @property
+    def impl(self):
+        return self.get_impl()
+
     @pydantic.model_validator(mode='after')
     def _validate_use_matches_key_ops(self):
         if self.use is None or self.key_ops.use is None:
@@ -218,6 +225,9 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         if (self.key_ops & {'deriveBits', 'deriveKey'}) and self.use:
             raise ValueError("The 'use' parameter must be empty when specifying deriveBits or deriveKey")
         return self
+
+    def get_impl(self) -> Any:
+        raise NotImplementedError
 
     def thumbprint(
         self,
@@ -238,6 +248,22 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         h = hashlib.new(using)
         h.update(c.encode('utf-8'))
         return b64encode(h.digest(), encoder=str)
+
+    def verify(
+        self,
+        signature: bytes,
+        payload: bytes,
+        alg: Algorithm
+    ) -> bool:
+        """Verifies that ``signature`` is valid for the given ``payload`` and
+        this :class:`JSONWebKey`.
+        """
+        try:
+            self.impl.verify(signature, payload, *alg)
+        except InvalidSignature:
+            return False
+        else:
+            return True
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(thumbprint={self.thumbprint()})"

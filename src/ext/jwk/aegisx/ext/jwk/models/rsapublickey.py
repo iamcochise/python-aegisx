@@ -1,6 +1,7 @@
 from typing import Literal
 
 import pydantic
+from cryptography.hazmat.primitives.asymmetric import rsa
 from libcanonical.types import Base64
 
 from .jwkbase import JWKBase
@@ -37,3 +38,7 @@ class RSAPublicKey(
             "value for the RSA public key."
         )
     )
+
+    @property
+    def impl(self) -> rsa.RSAPublicKey:
+        return rsa.RSAPublicNumbers(n=int(self.n), e=int(self.e)).public_key()
