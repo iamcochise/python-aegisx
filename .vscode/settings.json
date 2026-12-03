@@ -8,6 +8,7 @@
         "${workspaceFolder}/src/ext/iam/",
         "${workspaceFolder}/src/ext/ioc/",
         "${workspaceFolder}/src/ext/jose/",
+        "${workspaceFolder}/src/ext/jwa/",
         "${workspaceFolder}/src/ext/jwk/",
         "${workspaceFolder}/src/ext/jwt/",
         "${workspaceFolder}/src/ext/tsp/",
