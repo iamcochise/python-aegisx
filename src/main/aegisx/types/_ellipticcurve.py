@@ -165,7 +165,11 @@ class EllipticCurve(OIDMapped):
         self,
         info: pydantic.SerializationInfo
     ):
-        return self._name
+        # TODO: This is quick hack to mitigate the name change for P-256K.
+        name = self._name
+        if name == 'P-256K':
+            name = 'secp256k1'
+        return name
 
     def __eq__(self, other: Any):
         if not isinstance(other, EllipticCurve):

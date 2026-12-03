@@ -1,6 +1,7 @@
 from typing import Literal
 
 import pydantic
+from cryptography.hazmat.primitives.asymmetric import ec
 from libcanonical.types import Base64
 
 from aegisx.types import EllipticCurve
@@ -61,3 +62,13 @@ class EllipticCurvePublicKey(
             "octet string must be 66 octets long."
         )
     )
+
+    @property
+    def impl(self) -> ec.EllipticCurvePublicKey:
+        assert self.crv.curve_class
+        public_numbers = ec.EllipticCurvePublicNumbers(
+            curve=self.crv.curve_class(),
+            x=int(self.x),
+            y=int(self.y)
+        )
+        return public_numbers.public_key()

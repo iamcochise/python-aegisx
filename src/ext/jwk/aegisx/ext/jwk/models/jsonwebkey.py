@@ -2,6 +2,7 @@ from typing import Union
 
 import pydantic
 
+from aegisx.ext.jwa import JSONWebAlgorithm
 from .dilithiumpublickey import DilithiumPublicKey
 from .dilithiumprivatekey import DilithiumPrivateKey
 from .edwardscurveprivatekey import EdwardsCurvePrivateKey
@@ -100,6 +101,23 @@ class JSONWebKey(
     def is_symmetric(self):
         """Return ``True`` if the key type is ``'oct'``."""
         return self.root.kty == 'oct'
+
+    def verify(
+        self,
+        signature: bytes,
+        payload: bytes,
+        *,
+        alg: JSONWebAlgorithm | None = None
+    ):
+        """Verifies that ``signature`` is valid for the given ``payload`` and
+        this :class:`JSONWebKey`.
+        """
+        if not (alg := alg or self.alg):
+            raise ValueError(
+                f'Neither the JWK specified a signature algorithm or the '
+                '``alg`` parameter was used to provide one.'
+            )
+        return self.root.verify(signature, payload, alg=alg)
 
     def __repr__(self):
         return f'JSONWebKey(kty={repr(self.root.kty)}, x5t_sha256={repr(self.root.thumbprint())})'

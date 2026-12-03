@@ -13,6 +13,7 @@ from ._symmetricencryptionkey import SymmetricEncryptionKey
 from ._symmetricsigningkey import SymmetricSigningKey
 from ._undecryptable import Undecryptable
 from ._x500name import X500Name
+from ._x509certificate import X509Certificate
 
 
 __all__: list[str] = [
@@ -31,4 +32,5 @@ __all__: list[str] = [
     'SymmetricSigningKey',
     'Undecryptable',
     'X500Name',
+    'X509Certificate',
 ]
