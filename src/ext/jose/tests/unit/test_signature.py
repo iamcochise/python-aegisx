@@ -78,5 +78,27 @@ def test_invalid_parameters_raise_validationerror(
 def test_b64_must_set_crit_if_set(b64: bool):
     with pytest.raises(pydantic.ValidationError):
         Signature.model_validate({
-            'header': {'alg': 'RS256', 'b64': b64}
+            'header': {'alg': 'RS256'},
+            'protected': {'b64': b64}
+        })
+
+
+@pytest.mark.parametrize("b64", [True, False])
+def test_b64_must_be_in_protected(b64: bool):
+    Signature.model_validate({
+        'protected': {'alg': 'RS256', 'b64': b64, 'crit': ['b64']}
+    })
+    with pytest.raises(pydantic.ValidationError, match='.*The "b64" JWS header parameter must be in the protected header'):
+        Signature.model_validate({
+            'header': {'alg': 'RS256', 'b64': b64, 'crit': ['b64']}
+        })
+
+
+def test_crit_must_be_in_protected():
+    Signature.model_validate({
+        'protected': {'alg': 'RS256', 'crit': ['foo'], 'foo': 1}
+    })
+    with pytest.raises(pydantic.ValidationError):
+        Signature.model_validate({
+            'header': {'alg': 'RS256', 'crit': ['foo'], 'foo': 1}
         })
