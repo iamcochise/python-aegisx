@@ -3,6 +3,7 @@ import datetime
 import json
 from typing import Any
 
+import pydantic
 import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -196,3 +197,21 @@ def test_b64_true_sets_crit():
     claims = header.model_dump(exclude_defaults=True, exclude_none=True)
     assert 'crit' in claims
     assert 'b64' in claims['crit']
+
+
+def test_extra_is_in_crit():
+    header = JWSHeader.model_validate({'foo': 1, 'crit': ['foo']})
+    assert header.model_extra is not None
+    assert 'foo' in header.model_extra
+
+    # Ensure that all extras are in crit.
+    header.model_extra['bar'] = 2
+    d = header.model_dump()
+    assert d.get('crit')
+    assert isinstance(d['crit'], list)
+    assert 'bar' in d['crit']
+
+
+def test_extra_is_rejected_if_not_listed_as_crit():
+    with pytest.raises(pydantic.ValidationError):
+        JWSHeader.model_validate({'foo': 1})

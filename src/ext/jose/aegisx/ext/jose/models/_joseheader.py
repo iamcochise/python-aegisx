@@ -9,6 +9,8 @@ from aegisx.ext.jwk.models import JSONWebKey
 
 
 class JOSEHeader(pydantic.BaseModel):
+    model_config = {'extra': 'allow'}
+
     alg: JSONWebAlgorithm | None = pydantic.Field(
         default=None
     )
@@ -70,6 +72,8 @@ class JOSEHeader(pydantic.BaseModel):
     @pydantic.field_serializer('crit', when_used='unless-none')
     def serialize_crit(self, crit: set[str]):
         """Serialize ``crit`` as a sorted list of parameter names."""
+        if self.model_extra:
+            crit |= set(self.model_extra.keys())
         return list(sorted(crit))
 
     @pydantic.model_validator(mode='after')
@@ -77,6 +81,8 @@ class JOSEHeader(pydantic.BaseModel):
         """Validate that all parameters listed in ``crit`` are set on the header."""
         if self.crit and (unsupported := (self.crit - self.claims_set)):
             raise ValueError(f'Unsupported header parameter: {sorted(unsupported)}')
+        if self.model_extra and not self.crit:
+            raise ValueError("Additional claims must be listed in the 'crit' claim.")
         return self
 
     def is_disjoint(self, header: 'JOSEHeader'):
