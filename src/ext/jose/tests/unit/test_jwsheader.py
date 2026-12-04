@@ -74,7 +74,9 @@ def test_jws_header_all_fields_and_alias():
         'x5t#S256': Base64.b64encode(sha256_bytes),
         'typ': 'JWT',
         'cty': 'application/json',
-        'crit': ['alg', 'kid']
+        'crit': ['foo', 'bar'],
+        'foo': 1,
+        'bar': 2
     })
 
     assert str(header.alg) == 'RS256'
@@ -91,14 +93,14 @@ def test_jws_header_all_fields_and_alias():
     assert bytes(header.x5t_s256) == sha256_bytes
     assert header.typ == 'JWT'
     assert header.cty == 'application/json'
-    assert header.crit == {'alg', 'kid'}
+    assert header.crit == {'foo', 'bar'}
 
 
 def test_validate_critical_claims_paths():
     assert JWSHeader.model_validate({'crit': None}).crit is None
 
-    valid = JWSHeader.model_validate({'alg': 'RS256', 'typ': 'JWT', 'crit': ['alg', 'typ']})
-    assert valid.crit == {'alg', 'typ'}
+    valid = JWSHeader.model_validate({'alg': 'RS256', 'typ': 'JWT', 'crit': ['foo'], 'foo': 1})
+    assert valid.crit == {'foo'}
 
     with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
         JWSHeader.model_validate({'crit': ['unknown']})
@@ -138,7 +140,8 @@ def test_encode():
         'kid': 'key-1',
         'typ': 'JWT',
         'cty': 'application/json',
-        'crit': ['alg', 'kid']
+        'crit': ['foo'],
+        'foo': 1
     })
     encoded = header.encode()
     assert isinstance(encoded, bytes)
@@ -148,7 +151,8 @@ def test_encode():
         'kid': 'key-1',
         'typ': 'JWT',
         'cty': 'application/json',
-        'crit': ['alg', 'kid']
+        'crit': ['foo'],
+        'foo': 1
     }
 
     explicit_none_header = JWSHeader.model_validate({'alg': 'RS256', 'kid': None})
@@ -215,3 +219,13 @@ def test_extra_is_in_crit():
 def test_extra_is_rejected_if_not_listed_as_crit():
     with pytest.raises(pydantic.ValidationError):
         JWSHeader.model_validate({'foo': 1})
+
+
+def test_subclass_adds_crit():
+    class JOSEHeaderSubtype(JWSHeader):
+        foo: int
+
+    a = JOSEHeaderSubtype(foo=1).model_dump()
+    assert 'crit' in a
+    assert isinstance(a['crit'], list)
+    assert 'foo' in a['crit']

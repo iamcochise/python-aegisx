@@ -1,3 +1,6 @@
+from typing import Any
+from typing import ClassVar
+
 import pydantic
 from libcanonical.types import Base64
 from libcanonical.types import HTTPSResourceLocator
@@ -10,6 +13,9 @@ from aegisx.ext.jwk.models import JSONWebKey
 
 class JOSEHeader(pydantic.BaseModel):
     model_config = {'extra': 'allow'}
+    __parameters__ = {
+        'alg','jku','jwk','kid','x5u','x5c','x5t','x5t#S256','typ','cty','crit',
+    }
 
     alg: JSONWebAlgorithm | None = pydantic.Field(
         default=None
@@ -64,17 +70,20 @@ class JOSEHeader(pydantic.BaseModel):
     def claims_set(self) -> set[str]:
         """Return the set of explicitly provided header parameter names (using aliases)."""
         fields = type(self).model_fields
+        params: set[str] = set(self.model_fields_set | (self.model_extra or {}).keys())
         return {
-            (fields[x].alias or x) if x in fields else x
-            for x in self.model_fields_set
+            (fields[x].alias or x)
+            if x in fields
+            else x
+            for x in params
         }
 
-    @pydantic.field_serializer('crit', when_used='unless-none')
-    def serialize_crit(self, crit: set[str]):
+    @pydantic.field_serializer('crit', when_used='always')
+    def serialize_crit(self, crit: set[str] | None):
         """Serialize ``crit`` as a sorted list of parameter names."""
-        if self.model_extra:
-            crit |= set(self.model_extra.keys())
-        return list(sorted(crit))
+        if crit is None and not self.claims_set:
+            return None
+        return list(sorted((crit or set()) | (self.claims_set - self.__parameters__)))
 
     @pydantic.model_validator(mode='after')
     def validate_critical_claims(self):
@@ -91,7 +100,15 @@ class JOSEHeader(pydantic.BaseModel):
         if self.crit and (unsupported := (self.crit - self.claims_set)):
             raise ValueError(f'Unsupported header parameter(s): {', '.join(sorted(unsupported))}')
         if self.model_extra and not self.crit:
-            raise ValueError('Additional parameters must be listed in the "crit" claim.')
+            raise ValueError(
+                'Additional parameters must be listed in the "crit" header parameter.'
+            )
+
+        if self.crit and bool(self.crit & self.__parameters__):
+            raise ValueError(
+                'The "crit" header parameter must not contain any header parameter from the '
+                'JOSE core standards.'
+            )
         return self
 
     def has(self, name: str):
