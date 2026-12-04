@@ -4,8 +4,8 @@ from ._joseheader import JOSEHeader
 
 
 class JWSHeader(JOSEHeader):
-    b64: bool = pydantic.Field(
-        default=True
+    b64: bool | None = pydantic.Field(
+        default=None
     )
 
     @pydantic.model_validator(mode='after')

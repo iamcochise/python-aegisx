@@ -79,11 +79,26 @@ class JOSEHeader(pydantic.BaseModel):
     @pydantic.model_validator(mode='after')
     def validate_critical_claims(self):
         """Validate that all parameters listed in ``crit`` are set on the header."""
+        if self.crit is not None and not self.crit:
+            # 4.1.11 Producers MUST NOT use the empty list "[]" as the "crit" value.
+            raise ValueError(
+                'The "crit" header parameter must not be an empty list.'
+            )
+            #raise ValueError(
+            #    'The "crit" claim in a JOSE header must not contain standard '
+            #    'claims.'
+            #)
         if self.crit and (unsupported := (self.crit - self.claims_set)):
-            raise ValueError(f'Unsupported header parameter: {sorted(unsupported)}')
+            raise ValueError(f'Unsupported header parameter(s): {', '.join(sorted(unsupported))}')
         if self.model_extra and not self.crit:
-            raise ValueError("Additional claims must be listed in the 'crit' claim.")
+            raise ValueError('Additional parameters must be listed in the "crit" claim.')
         return self
+
+    def has(self, name: str):
+        return any([
+            name in self.model_fields_set,
+            name in (self.model_extra or {})
+        ])
 
     def is_disjoint(self, header: 'JOSEHeader'):
         """Return ``True`` if this header and ``header`` share no explicitly set fields."""

@@ -93,14 +93,30 @@ class Signature(pydantic.BaseModel, Container):
 
         # RFC 7797 §7 "For interoperability reasons, JSON Web Tokens [JWT] MUST
         # NOT use "b64" with a "false" value."
-        if not self.header.b64 and self.is_jwt():
+        if self.header.b64 is False and self.is_jwt():
             raise ValueError("A JSON Web Token (JWT) must not use b64=False.")
 
         # If b64=false then the payload is assumed base64-urlencoded.
-        if self.header.b64 and self.payload:
+        if self.header.b64 in (None, True) and self.payload:
             self.payload = b64decode(self.payload)
 
-        # If b64=true then it must be listed as critical.
+        # The "b64" value is a JSON boolean, with a default value of "true". 
+        # When used, this Header Parameter MUST be integrity protected;
+        # therefore, it MUST occur only within the JWS Protected Header.
+        if self.unprotected.has('b64'):
+            raise ValueError(
+                'The "b64" JWS header parameter must be in the protected '
+                'header.'
+            )
+
+        # When used, this Header Parameter MUST be integrity
+        # protected; therefore, it MUST occur only within the
+        # JWS Protected Header.
+        if self.unprotected.has('crit'):
+            raise ValueError(
+                'The "crit" JWS header parameter must be in the protected '
+                'header.'
+            )
 
         return self
 
@@ -115,7 +131,7 @@ class Signature(pydantic.BaseModel, Container):
 
     def is_encoded(self) -> bool:
         """Return ``True`` if the payload is base64-urlencoded."""
-        return self.header.b64
+        return self.header.b64 in {None, True}
 
     def is_jwt(self):
         """Return ``True`` if the payload is a JWT."""

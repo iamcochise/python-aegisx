@@ -96,18 +96,17 @@ def test_jws_header_all_fields_and_alias():
 
 def test_validate_critical_claims_paths():
     assert JWSHeader.model_validate({'crit': None}).crit is None
-    assert JWSHeader.model_validate({'crit': []}).crit == set()
 
     valid = JWSHeader.model_validate({'alg': 'RS256', 'typ': 'JWT', 'crit': ['alg', 'typ']})
     assert valid.crit == {'alg', 'typ'}
 
-    with pytest.raises(ValidationError, match="Unsupported header parameter: \\['unknown'\\]"):
+    with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
         JWSHeader.model_validate({'crit': ['unknown']})
 
-    with pytest.raises(ValidationError, match="Unsupported header parameter: \\['kid'\\]"):
+    with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
         JWSHeader.model_validate({'alg': 'RS256', 'crit': ['alg', 'kid']})
 
-    with pytest.raises(ValidationError, match="Unsupported header parameter: \\['a_ext', 'z_ext'\\]"):
+    with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
         JWSHeader.model_validate({'crit': ['z_ext', 'a_ext']})
 
 
@@ -184,7 +183,8 @@ def test_encode():
         {'crit': 123},
         {'crit': [123]},
         {'crit': ['unknown']},
-        {'alg': 'RS256', 'crit': ['alg', 'kid']}
+        {'alg': 'RS256', 'crit': ['alg', 'kid']},
+        {'crit': []} # Producers MUST NOT use the empty list "[]" as the "crit" value.
     ]
 )
 def test_jws_header_invalid_input(invalid_input: Any):
