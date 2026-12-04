@@ -1,4 +1,3 @@
-from typing import Any
 from typing import ClassVar
 
 import pydantic
@@ -9,11 +8,12 @@ from libcanonical.utils.encoding import b64encode
 from aegisx.types import X509Certificate
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.models import JSONWebKey
+from ._josevalidationcontext import JOSEValidationContext
 
 
 class JOSEHeader(pydantic.BaseModel):
     model_config = {'extra': 'allow'}
-    __parameters__ = {
+    __parameters__: ClassVar[set[str]] = {
         'alg','jku','jwk','kid','x5u','x5c','x5t','x5t#S256','typ','cty','crit',
     }
 
@@ -78,38 +78,52 @@ class JOSEHeader(pydantic.BaseModel):
             for x in params
         }
 
-    @pydantic.field_serializer('crit', when_used='always')
-    def serialize_crit(self, crit: set[str] | None):
+    @pydantic.field_serializer('crit', when_used='unless-none')
+    def serialize_crit(self, crit: set[str]):
         """Serialize ``crit`` as a sorted list of parameter names."""
-        if crit is None and not self.claims_set:
-            return None
         return list(sorted((crit or set()) | (self.claims_set - self.__parameters__)))
 
     @pydantic.model_validator(mode='after')
-    def validate_critical_claims(self):
+    def validate_critical_claims(
+        self,
+        info: pydantic.ValidationInfo[JOSEValidationContext | None]
+    ):
         """Validate that all parameters listed in ``crit`` are set on the header."""
+        ctx = info.context or JOSEValidationContext()
+
+        # If we are instantiating a subclass, add the fields to the crit
+        # value.
+        if ctx.action == 'create' and (private := self.claims_set - self.__parameters__):
+            self.crit = (self.crit or set()) | private
+
         if self.crit is not None and not self.crit:
             # 4.1.11 Producers MUST NOT use the empty list "[]" as the "crit" value.
             raise ValueError(
                 'The "crit" header parameter must not be an empty list.'
             )
-            #raise ValueError(
-            #    'The "crit" claim in a JOSE header must not contain standard '
-            #    'claims.'
-            #)
-        if self.crit and (unsupported := (self.crit - self.claims_set)):
-            raise ValueError(f'Unsupported header parameter(s): {', '.join(sorted(unsupported))}')
-        if self.model_extra and not self.crit:
-            raise ValueError(
-                'Additional parameters must be listed in the "crit" header parameter.'
-            )
-
         if self.crit and bool(self.crit & self.__parameters__):
+            raise ValueError(
+                'The "crit" claim in a JOSE header must not contain standard '
+                'claims.'
+            )
             raise ValueError(
                 'The "crit" header parameter must not contain any header parameter from the '
                 'JOSE core standards.'
             )
+        if self.crit and (unsupported := (self.crit - self.claims_set)):
+            raise ValueError(f'Unsupported header parameter(s): {', '.join(sorted(unsupported))}')
+
+        if private := (self.claims_set - self.__parameters__):
+            if not self.crit or private > self.crit:
+                raise ValueError(
+                    'Non-standard parameters must be listed in the '
+                    '"crit" header parameter.'
+                )
+
         return self
+
+    def model_post_init(self, context: JOSEValidationContext) -> None:
+        super().model_post_init(context)
 
     def has(self, name: str):
         return any([

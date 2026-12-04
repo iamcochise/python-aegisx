@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from aegisx.types import X509Certificate
 from aegisx.ext import jwk
 from aegisx.ext.jose.models import JWSHeader
+from aegisx.ext.jose.models import JOSEValidationContext
 
 
 def _generate_self_signed_der_cert() -> bytes:
@@ -105,7 +106,7 @@ def test_validate_critical_claims_paths():
     with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
         JWSHeader.model_validate({'crit': ['unknown']})
 
-    with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
+    with pytest.raises(ValidationError, match='The "crit" claim in a JOSE header must not contain standard claims.'):
         JWSHeader.model_validate({'alg': 'RS256', 'crit': ['alg', 'kid']})
 
     with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
@@ -222,10 +223,24 @@ def test_extra_is_rejected_if_not_listed_as_crit():
 
 
 def test_subclass_adds_crit():
+    ctx = JOSEValidationContext(action='create')
+
     class JOSEHeaderSubtype(JWSHeader):
         foo: int
 
-    a = JOSEHeaderSubtype(foo=1).model_dump()
+    h = JOSEHeaderSubtype\
+        .model_validate({'foo': 1}, context=ctx)
+    a = h.model_dump(exclude_none=True)
+    assert h.crit, h.crit
     assert 'crit' in a
     assert isinstance(a['crit'], list)
     assert 'foo' in a['crit']
+
+
+@pytest.mark.parametrize("param", [
+    "alg", 'jku','jwk','kid','x5u','x5c','x5t','x5t#S256','typ','cty',
+    'crit',
+])
+def test_crit_can_not_contain_standard_parameter(param: str):
+    with pytest.raises(pydantic.ValidationError):
+        JWSHeader(crit={param})
