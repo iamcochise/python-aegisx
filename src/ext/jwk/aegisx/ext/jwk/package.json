@@ -14,7 +14,9 @@
     "extras_require": {
       "develop": [
         "jwcrypto",
-        "pyjwt"
+        "pyjwt",
+        "pytest",
+        "pytest-asyncio",
       ]
     },
     "classifiers": [

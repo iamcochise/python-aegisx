@@ -13,4 +13,5 @@ KeyOperationType = Literal[
     'deriveBits'
 ]
 
+
 KeyOperationTypeIterable = Iterable[KeyOperationType]

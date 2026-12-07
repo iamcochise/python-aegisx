@@ -1,7 +1,8 @@
-from typing import Literal
+from typing import Any, Literal
 from typing import cast
 
 import pydantic
+from cryptography.hazmat.primitives.asymmetric import mldsa
 from libcanonical.types import Base64
 
 from .jwkbase import JWKBase
@@ -53,3 +54,21 @@ class DilithiumPublicKey(
         if err: # pragma: no cover
             raise ValueError(f"Invalid public key length for {alg}: {l}")
         return self
+
+    def as_public(self):
+        key_ops: set[str] = {'verify'}
+        return DilithiumPublicKey.model_validate(
+            {**self.model_dump(), 'key_ops': key_ops},
+            extra='ignore'
+        )
+
+    def is_public(self) -> bool:
+        return True
+
+    def public_key(self) -> Any:
+        assert self.alg is not None
+        match str(self.alg):
+            case 'ML-DSA-44': return mldsa.MLDSA44PublicKey.from_public_bytes(self.pub)
+            case 'ML-DSA-65': return mldsa.MLDSA65PublicKey.from_public_bytes(self.pub)
+            case 'ML-DSA-87': return mldsa.MLDSA87PublicKey.from_public_bytes(self.pub)
+            case _: raise NotImplementedError

@@ -9,12 +9,12 @@ from typing import TypeVar
 import pydantic
 from cryptography.exceptions import InvalidSignature
 from libcanonical.types import Base64
-from libcanonical.types import StandardBase64
-from libcanonical.types import HTTPResourceLocator
+from libcanonical.types import HTTPSResourceLocator
 from libcanonical.types import NumericDate
 from libcanonical.utils.encoding import b64encode
 
 from aegisx.bases import Algorithm
+from aegisx.types import X509Certificate
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.types import KeyOperationType
 from aegisx.ext.jwk.types import KeyOperationSet
@@ -30,6 +30,7 @@ U = TypeVar('U', bound=KeyUseType, default=Literal['sig', 'enc'])
 class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     __thumbprint_claims__: ClassVar[list[str]]
     __algorithms__: ClassVar[list[str]]
+    __public__: ClassVar[bool]
 
     kty: K = pydantic.Field(
         default=...,
@@ -98,7 +99,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    x5u: HTTPResourceLocator | None = pydantic.Field(
+    x5u: HTTPSResourceLocator | None = pydantic.Field(
         default=None,
         title="X.509 URL",
         description=(
@@ -116,7 +117,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    x5c: list[StandardBase64] | None = pydantic.Field(
+    x5c: list[X509Certificate] | None = pydantic.Field(
         default=None,
         title="X.509 Certificate Chain",
         description=(
@@ -209,8 +210,12 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     )
 
     @property
-    def impl(self):
-        return self.get_impl()
+    def private(self):
+        return self.private_key()
+
+    @property
+    def public(self):
+        return self.public_key()
 
     @pydantic.model_validator(mode='after')
     def _validate_use_matches_key_ops(self):
@@ -226,8 +231,29 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
             raise ValueError("The 'use' parameter must be empty when specifying deriveBits or deriveKey")
         return self
 
-    def get_impl(self) -> Any:
+    def as_public(self) -> 'JWKBase[K, O, U]':
         raise NotImplementedError
+
+    def is_private(self) -> bool:
+        return not self.is_public()
+
+    def is_public(self) -> bool:
+        raise NotImplementedError
+
+    def private_key(self) -> Any:
+        raise NotImplementedError
+
+    def public_key(self) -> Any:
+        raise NotImplementedError
+
+    def sign(
+        self,
+        message: bytes,
+        *,
+        alg: Algorithm
+    ) -> bytes:
+        digest = self.private.sign(alg.preprocess_payload(message), *alg)
+        return alg.postprocess_signature(digest)
 
     def thumbprint(
         self,
@@ -259,11 +285,15 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         this :class:`JSONWebKey`.
         """
         try:
-            self.impl.verify(signature, payload, *alg)
+            self.public.verify(signature, payload, *alg)
         except InvalidSignature:
             return False
         else:
             return True
+    def __eq__(self, other: Any):
+        if not isinstance(other, JWKBase):
+            return NotImplemented
+        return self.thumbprint('sha256') == other.thumbprint('sha256')
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(thumbprint={self.thumbprint()})"

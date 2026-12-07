@@ -8,7 +8,7 @@ from aegisx.ext import jwk
 
 @pytest.mark.parametrize("params", [
     ({'kty': 'oct', 'size': 32}),
-    ({'kty': 'RSA', 'public_exponent': 65537, 'size': 1024}),
+    ({'kty': 'RSA', 'public_exponent': 65537, 'size': 2048}),
     ({'kty': 'EC', 'crv': 'P-256'}),
     ({'kty': 'EC', 'crv': 'P-384'}),
     ({'kty': 'EC', 'crv': 'P-521'}),
@@ -23,6 +23,8 @@ from aegisx.ext import jwk
 ])
 def test_parse_key(params: dict[str, Any]):
     k1 = JWK.generate(**params) # type: ignore
+    print(params)
+    print(k1.export())
     k2 = jwk.models.JSONWebKey.model_validate_json(k1.export())
     d1 = k1.export(as_dict=True)
     d2 = k2.model_dump(mode='json', by_alias=True)

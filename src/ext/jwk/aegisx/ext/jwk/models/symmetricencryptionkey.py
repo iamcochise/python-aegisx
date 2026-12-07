@@ -24,3 +24,6 @@ class SymmetricEncryptionKey(
             "of the octet sequence containing the key value."
         )
     )
+
+    def is_public(self) -> bool:
+        return False

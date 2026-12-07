@@ -1,3 +1,5 @@
+from typing import cast
+from typing import Any
 from typing import Literal
 
 import pydantic
@@ -39,6 +41,29 @@ class RSAPublicKey(
         )
     )
 
-    @property
-    def impl(self) -> rsa.RSAPublicKey:
-        return rsa.RSAPublicNumbers(n=int(self.n), e=int(self.e)).public_key()
+    @pydantic.model_validator(mode='after')
+    def _validate_key_length(self):
+        public = self.public_key()
+        if public.key_size < 2048:
+            raise ValueError('An RSA key must be at least 2048 bits long.')
+        return self
+
+    def as_public(self):
+        key_ops: set[str] = set()
+        match self.use:
+            case 'sig': key_ops.add('verify')
+            case 'enc': key_ops.add('wrapKey')
+            case None: pass
+        return RSAPublicKey.model_validate(
+            {**self.model_dump(), 'key_ops': key_ops},
+            extra='ignore'
+        )
+
+    def is_public(self) -> bool:
+        return True
+
+    def public_key(self):
+        return self.public_numbers().public_key()
+
+    def public_numbers(self) -> rsa.RSAPublicNumbers:
+        return rsa.RSAPublicNumbers(n=int(self.n), e=int(self.e))

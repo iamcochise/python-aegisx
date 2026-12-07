@@ -1,5 +1,6 @@
 import pydantic
 import pytest
+from libcanonical.types import Base64
 
 from aegisx.ext.jwk.models import JSONWebKey
 
@@ -13,10 +14,31 @@ def test_properties(k: JSONWebKey):
     assert a.kty == k.kty
     assert a.use == k.use
     assert a.key_ops == k.key_ops
+    assert a.x5c == k.x5c
+    assert a.x5u == k.x5u
+    assert a.x5t == k.x5t
+    assert a.x5t_sha256 == k.x5t_sha256
 
 
 def test_dumps_and_load(k: JSONWebKey):
     assert k == JSONWebKey.model_validate_json(k.dumps())
+
+
+def test_dumps_uses_aliases(k: JSONWebKey):
+    k = k.copy()
+    k.root.x5t_s256 = Base64(b'Hello world!')
+    assert 'x5t#S256' in k.dumps()
+    assert 'x5t#S256' in k.dump()
+
+
+def test_sign_with_undiscoverable_alg_raises_valueerror(k: JSONWebKey):
+    with pytest.raises(ValueError):
+        k.sign(b'')
+
+
+def test_verify_with_undiscoverable_alg_raises_valueerror(k: JSONWebKey):
+    with pytest.raises(ValueError):
+        k.verify(b'', b'')
 
 
 @pytest.mark.parametrize("use,key_ops", [

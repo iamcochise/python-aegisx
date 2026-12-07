@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 from libcanonical.types import Base64
 
 from aegisx.types import EllipticCurve
+from aegisx.types import RistrettoPublicKey
 from .jwkbase import JWKBase
 
 
@@ -40,9 +41,23 @@ class EdwardsCurvePublicKey(
         )
     )
 
-    @property
-    def impl(self) -> ed448.Ed448PublicKey | ed25519.Ed25519PublicKey:
+    def as_public(self):
+        key_ops: set[str] = set()
+        match self.use:
+            case 'sig': key_ops.add('verify')
+            case 'enc': key_ops.add('wrapKey')
+            case None: pass # pragma: no cover
+        return EdwardsCurvePublicKey.model_validate(
+            {**self.model_dump(), 'key_ops': key_ops},
+            extra='ignore'
+        )
+
+    def is_public(self) -> bool:
+        return True
+
+    def public_key(self):
         match str(self.crv):
             case 'Ed448': return ed448.Ed448PublicKey.from_public_bytes(self.x)
             case 'Ed25519': return ed25519.Ed25519PublicKey.from_public_bytes(self.x)
+            case 'Sr25519': return RistrettoPublicKey(self.x)
             case _: raise NotImplementedError

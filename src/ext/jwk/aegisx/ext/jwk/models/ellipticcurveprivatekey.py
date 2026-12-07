@@ -1,4 +1,7 @@
+from typing import Any
+
 import pydantic
+from cryptography.hazmat.primitives.asymmetric import ec
 from libcanonical.types import Base64
 
 from .ellipticcurvepublickey import EllipticCurvePublicKey
@@ -22,3 +25,14 @@ class EllipticCurvePrivateKey(EllipticCurvePublicKey):
             "(where n is the order of the curve)."
         )
     )
+
+    def is_public(self) -> bool:
+        return False
+
+    def private_key(self) -> Any:
+        assert self.crv.curve_class
+        private_numbers = ec.EllipticCurvePrivateNumbers(
+            private_value=int(self.d),
+            public_numbers=self.public_numbers()
+        )
+        return private_numbers.private_key()

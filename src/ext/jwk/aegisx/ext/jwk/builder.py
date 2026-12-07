@@ -49,6 +49,10 @@ class JSONWebKeyBuilder:
         """Build the configured JSON Web Key asynchronously in a worker thread."""
         return await asyncio.to_thread(self.build_sync)
 
+    def alg(self, alg: str | None):
+        self._alg = self._alg or alg
+        return self
+
     def build_sync(self) -> JSONWebKey:
         """Build and return the configured JSON Web Key synchronously."""
         match self._kty:
@@ -170,13 +174,13 @@ class JSONWebKeyBuilder:
     def _build_okp(self):
         self._kty = 'OKP'
         if str(self._crv) in {'X448', 'X25519'}:
-            self._alg = 'ECDH-ES+A256KW'
+            self._alg = self._alg or 'ECDH-ES+A256KW'
             self._use = 'enc'
         if str(self._crv) in {'Ed448', 'Ed25519'}:
-            self._alg = 'EdDSA'
+            self._alg = self._alg or 'EdDSA'
             self._use = 'sig'
         if str(self._crv) == 'Sr25519':
-            self._alg = 'EdDSA'
+            self._alg = self._alg or 'EdDSA'
             self._use = 'sig'
         match str(self._crv):
             case 'X448':

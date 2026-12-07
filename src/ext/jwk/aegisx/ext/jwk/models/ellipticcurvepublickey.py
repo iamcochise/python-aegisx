@@ -63,12 +63,27 @@ class EllipticCurvePublicKey(
         )
     )
 
-    @property
-    def impl(self) -> ec.EllipticCurvePublicKey:
+    def as_public(self):
+        key_ops: set[str] = set()
+        match self.use:
+            case 'sig': key_ops.add('verify')
+            case 'enc': key_ops.add('wrapKey')
+            case None: pass # pragma: no cover
+        return EllipticCurvePublicKey.model_validate(
+            {**self.model_dump(), 'key_ops': key_ops},
+            extra='ignore'
+        )
+
+    def is_public(self) -> bool:
+        return True
+
+    def public_key(self):
+        return self.public_numbers().public_key()
+
+    def public_numbers(self):
         assert self.crv.curve_class
-        public_numbers = ec.EllipticCurvePublicNumbers(
+        return ec.EllipticCurvePublicNumbers(
             curve=self.crv.curve_class(),
             x=int(self.x),
             y=int(self.y)
         )
-        return public_numbers.public_key()

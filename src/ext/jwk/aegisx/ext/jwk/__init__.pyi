@@ -7,7 +7,27 @@ from typing import overload
 from . import models
 from .builder import JSONWebKeyBuilder
 from .models import JSONWebKey
+from .models import JSONWebKeySet
+from .types import ForbiddenKeyOperation
+from .types import ForbiddenKeyUse
 from .types import RSAKeyLength
+from ._jsonwebkeysigner import JSONWebKeySigner
+
+
+__all__: list[str] = [
+    'ForbiddenKeyOperation',
+    'ForbiddenKeyUse',
+    'JSONWebKey',
+    'JSONWebKeySet',
+    'JSONWebKeyBuilder',
+    'JSONWebKeySigner',
+    'dilithium',
+    'ec',
+    'models',
+    'rsa',
+    'symmetric',
+    'types'
+]
 
 
 @overload
@@ -18,7 +38,8 @@ def rsa(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
-    sync: Literal[True] = True
+    sync: Literal[True] = True,
+    alg: str | None = None,
 ) -> models.JSONWebKey: ...
 
 
@@ -30,6 +51,7 @@ def rsa(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     *,
     sync: Literal[False]
 ) -> Awaitable[models.JSONWebKey]: ...
@@ -43,6 +65,7 @@ def ec(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     *,
     sync: Literal[False]
 ) -> Awaitable[models.JSONWebKey]: ...
@@ -56,6 +79,7 @@ def ec(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     sync: Literal[True] = True
 ) -> models.JSONWebKey: ...
 
@@ -68,6 +92,7 @@ def symmetric(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     *,
     sync: Literal[False]
 ) -> Awaitable[models.JSONWebKey]: ...
@@ -81,6 +106,7 @@ def symmetric(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     sync: Literal[True] = True
 ) -> models.JSONWebKey: ...
 

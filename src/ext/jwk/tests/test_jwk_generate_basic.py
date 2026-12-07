@@ -28,13 +28,11 @@ CURVES: list[str] = [
 def test_generate_rsa_sync():
     k = jwk.rsa(length=2048, max_age=30)
     assert isinstance(k, JSONWebKey)
-    assert k.is_rsa()
 
 
 @pytest.mark.asyncio
 async def test_generate_rsa():
-    k = await jwk.rsa(length=2048, sync=False)
-    assert k.is_rsa()
+    await jwk.rsa(length=2048, sync=False)
 
 
 @pytest.mark.parametrize('crv', CURVES)

@@ -29,14 +29,22 @@ from typing import Iterable
 from typing import Literal
 
 from .builder import JSONWebKeyBuilder
+from ._jsonwebkeysigner import JSONWebKeySigner
 from .models import JSONWebKey
+from .models import JSONWebKeySet
 from .types import RSAKeyLength
+from .types import ForbiddenKeyOperation
+from .types import ForbiddenKeyUse
 from . import models
 from . import types
 
 __all__: list[str] = [
+    'ForbiddenKeyOperation',
+    'ForbiddenKeyUse',
     'JSONWebKey',
+    'JSONWebKeySet',
     'JSONWebKeyBuilder',
+    'JSONWebKeySigner',
     'dilithium',
     'ec',
     'models',
@@ -53,6 +61,7 @@ def rsa(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
     """Generate an RSA JSON Web Key (JWK).
@@ -75,6 +84,7 @@ def rsa(
     kb = builder() if builder is not None else JSONWebKeyBuilder()
     return _generate(
         builder=kb.rsa(length=length),
+        alg=alg,
         kid=kid,
         use=use,
         key_ops=key_ops,
@@ -90,6 +100,7 @@ def ec(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
     """Generate an Elliptic Curve JSON Web Key (JWK).
@@ -112,6 +123,7 @@ def ec(
     kb = builder() if builder is not None else JSONWebKeyBuilder()
     return _generate(
         builder=kb.ec(crv),
+        alg=alg,
         kid=kid,
         use=use,
         key_ops=key_ops,
@@ -126,6 +138,7 @@ def symmetric(
     kid: str | None = None,
     key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey']] | None = None,
     max_age: int | None = None,
+    alg: str | None = None,
     sync: bool = True
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
     """Generate a symmetric JSON Web Key (JWK).
@@ -148,6 +161,7 @@ def symmetric(
     kb = builder() if builder is not None else JSONWebKeyBuilder()
     return _generate(
         builder=kb.symmetric(length),
+        alg=alg,
         kid=kid,
         use=use,
         key_ops=key_ops,
@@ -195,11 +209,13 @@ def _generate(
     use: Literal['sig', 'enc', None] = None,
     key_ops: Iterable[str] | None = None,
     max_age: int | None = None,
-    sync: bool = True
+    sync: bool = True,
+    alg: str | None = None
 ):
     builder = builder\
+        .alg(alg)\
         .use(use)\
         .kid(kid)\
         .max_age(max_age)\
-        .with_key_ops(key_ops)
+        .with_key_ops(key_ops) # type: ignore
     return builder.build_sync() if sync else builder.build()
