@@ -25,7 +25,7 @@ class JSONWebToken(pydantic.BaseModel):
     exp: NumericDate | None = None
     nbf: NumericDate | None = None
     iat: NumericDate | None = None
-    jti: str | None = None
+    jti: StringOrURI | None = None
 
     @pydantic.model_validator(mode='after')
     def validate_policy(
@@ -91,11 +91,18 @@ class JSONWebToken(pydantic.BaseModel):
                 )
         return v
 
-    def serialize(self) -> bytes:
-        return b64encode(
-            self.model_dump_json(
-                by_alias=True,
-                exclude_unset=True,
-                exclude_none=True
-            )
+    def dumps(self):
+        return self.model_dump_json(
+            by_alias=True,
+            exclude_computed_fields=True,
+            exclude_defaults=True,
+            exclude_none=True,
+            exclude_unset=True
         )
+
+    def encode(self) -> bytes:
+        return b64encode(self.dumps())
+
+    def serialize(self) -> bytes:
+        # TODO: Remove this.
+        return self.encode()
