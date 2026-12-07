@@ -8,11 +8,11 @@ from setuptools import setup # type: ignore
 
 SETUPDIR = pathlib.Path(__file__).parent
 
-PKGDIR = SETUPDIR.joinpath('aegisx/ext/jwt')
+PKGDIR = SETUPDIR.joinpath(f'aegisx/ext/{SETUPDIR.name}')
 
 packages = find_namespace_packages(
     where='.',
-    include=["aegisx.*"],
+    include=["aegisx.ext.*"],
     exclude={'build', 'dist', 'tests', 'var'}
 )
 opts = json.loads((open(f'{PKGDIR}/package.json').read()))
