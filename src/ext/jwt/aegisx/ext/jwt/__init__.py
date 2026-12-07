@@ -28,7 +28,9 @@ from .models import JSONWebTokenValidationPolicy
 
 
 __all__: list[str] = [
-    'JSONWebToken'
+    'JSONWebToken',
+    'create',
+    'validate'
 ]
 
 
@@ -99,16 +101,16 @@ def create(
     claims: dict[str, Any],
     *,
     cls: type[T] = JSONWebToken,
-    extra: Literal['allow', 'forbid', 'ignore'] = 'forbid'
+    extra: Literal['allow', 'forbid'] = 'forbid'
 ) -> T:
     """Create and validate a JSON Web Token model from a dictionary of claims.
 
     :param claims: Dictionary containing the JWT claims to validate.
     :param cls: The target :class:`JSONWebToken` model class (or subclass) to
         instantiate. Defaults to :class:`JSONWebToken`.
-    :param extra: Policy for handling unknown claims (``'allow'``, ``'forbid'``,
-        or ``'ignore'``). Defaults to ``'forbid'``.
-    :return: A validated instance of ``cls``.
+    :param extra: Policy for handling unknown claims (``'allow'`` or ``'forbid'``).
+        Defaults to ``'forbid'``.
+    :return: A validated instance of ``cls``. Default is :class:`JSONWebToken`.
     """
     a: pydantic.TypeAdapter[T] = pydantic.TypeAdapter(cls)
     p = JSONWebTokenValidationPolicy(action='create', extra=extra)

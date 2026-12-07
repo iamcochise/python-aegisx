@@ -1,5 +1,8 @@
 import pytest
 
+from aegisx.ext.jose.testing import *
+from aegisx.ext.jwk.testing.fixtures import *
+
 
 @pytest.fixture
 def token_str():

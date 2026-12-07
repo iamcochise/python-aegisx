@@ -100,8 +100,8 @@ class JSONWebToken(pydantic.BaseModel):
             exclude_unset=True
         )
 
-    def encode(self) -> bytes:
-        return b64encode(self.dumps())
+    def encode(self, b64: bool = True) -> bytes:
+        return b64encode(self.dumps()) if b64 else str.encode(self.dumps(), 'utf-8')
 
     def serialize(self) -> bytes:
         # TODO: Remove this.

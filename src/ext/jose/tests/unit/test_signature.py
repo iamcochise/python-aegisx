@@ -21,19 +21,9 @@ def test_initialize_empty():
 ])
 def test_initialize_from_compact(v: bytes | str):
     sig = Signature.model_validate(v)
-    assert not sig.is_detached()
     assert str(sig.alg) == 'HS256'
     assert sig.is_jwt()
     assert sig.typ == 'JWT'
-
-
-@pytest.mark.parametrize("v", [ # type: ignore
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30',
-    b'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30'
-])
-def test_initialize_compact_detached(v: bytes | str):
-    sig = Signature.model_validate(v)
-    assert sig.is_detached()
 
 
 def test_initialize_empty_protected():

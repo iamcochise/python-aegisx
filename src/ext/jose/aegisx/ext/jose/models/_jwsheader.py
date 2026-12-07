@@ -1,9 +1,5 @@
-import pydantic
-
-from ._joseheader import JOSEHeader
+from ._jwsprotectedheader import JWSProtectedHeader
 
 
-class JWSHeader(JOSEHeader):
-    b64: bool | None = pydantic.Field(
-        default=None
-    )
+class JWSHeader(JWSProtectedHeader):
+    __protected__ = False

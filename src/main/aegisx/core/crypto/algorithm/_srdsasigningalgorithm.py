@@ -3,8 +3,8 @@ from typing import Literal
 import pydantic
 from cryptography.exceptions import InvalidSignature
 
-from aegisx.types import Sr25519PrivateKey
-from aegisx.types import Sr25519PublicKey
+from aegisx.types import RistrettoPrivateKey
+from aegisx.types import RistrettoPublicKey
 from ._ellipticcurvealgorithm import EllipticCurveAlgorithm
 from ._signingalgorithm import SigningAlgorithm
 
@@ -20,28 +20,28 @@ class SrDSASigningAlgorithm(SigningAlgorithm, EllipticCurveAlgorithm):
         default='OKP'
     )
 
-    def generate(self) -> Sr25519PrivateKey:
-        return Sr25519PrivateKey.generate()
+    def generate(self) -> RistrettoPrivateKey:
+        return RistrettoPrivateKey.generate()
 
     def sign(
         self,
-        key: Sr25519PrivateKey,
+        key: RistrettoPrivateKey,
         message: bytes,
         prehashed: bool = False
     ) -> bytes:
         assert not self.dig
-        assert isinstance(key, Sr25519PrivateKey)
+        assert isinstance(key, RistrettoPrivateKey)
         return key.sign(message)
 
     def verify(
         self,
-        key: Sr25519PublicKey,
+        key: RistrettoPublicKey,
         signature: bytes,
         message: bytes,
         prehashed: bool = False
     ) -> bool:
         assert not self.dig
-        assert isinstance(key, Sr25519PublicKey)
+        assert isinstance(key, RistrettoPublicKey)
         try:
             key.verify(
                 signature=signature,

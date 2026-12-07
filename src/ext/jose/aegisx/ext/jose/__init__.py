@@ -1,28 +1,27 @@
 import pydantic
 
 from typing import Any
-from typing import Union
 
 from aegisx.ext.jwk.models import JSONWebKey
 from .models import MultiSignature
 from .models import Signature
+from ._signaturebuilder import SignatureBuilder
+from ._signaturefactory import SignatureFactory
 
 
 __all__: list[str] = [
-    'JSONWebKey'
+    'inspect',
+    'JSONWebKey',
+    'MultiSignature',
+    'Signature',
+    'SignatureBuilder',
+    'SignatureFactory',
 ]
 
 
 def inspect(
     obj: bytes | str | dict[str, Any]
-) -> Signature | MultiSignature:
+) -> MultiSignature:
     """Inspects a JOSE object."""
-    if isinstance(obj, bytes):
-        obj = bytes.decode(obj, 'utf-8')
-    adapter = pydantic.TypeAdapter(
-        Union[
-            Signature,
-            MultiSignature
-        ]
-    )
+    adapter = pydantic.TypeAdapter(MultiSignature)
     return adapter.validate_python(obj, by_alias=True)

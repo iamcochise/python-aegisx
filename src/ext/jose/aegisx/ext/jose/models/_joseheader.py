@@ -8,11 +8,13 @@ from libcanonical.utils.encoding import b64encode
 from aegisx.types import X509Certificate
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.models import JSONWebKey
+from aegisx.ext.jose.types import JOSEMediaType
 from ._josevalidationcontext import JOSEValidationContext
 
 
 class JOSEHeader(pydantic.BaseModel):
     model_config = {'extra': 'allow'}
+    __protected__: ClassVar[bool] = True
     __parameters__: ClassVar[set[str]] = {
         'alg','jku','jwk','kid','x5u','x5c','x5t','x5t#S256','typ','cty','crit',
     }
@@ -54,11 +56,11 @@ class JOSEHeader(pydantic.BaseModel):
         alias='x5t#S256'
     )
 
-    typ: str | None = pydantic.Field(
+    typ: JOSEMediaType | None = pydantic.Field(
         default=None
     )
 
-    cty: str | None = pydantic.Field(
+    cty: JOSEMediaType | None = pydantic.Field(
         default=None
     )
 
@@ -89,6 +91,11 @@ class JOSEHeader(pydantic.BaseModel):
         info: pydantic.ValidationInfo[JOSEValidationContext | None]
     ):
         """Validate that all parameters listed in ``crit`` are set on the header."""
+        if not self.__protected__:
+            if 'crit' in self.claims_set:
+                raise ValueError('The "crit" header parameter must be integrity protected.')
+            return self
+
         ctx = info.context or JOSEValidationContext()
 
         # If we are instantiating a subclass, add the fields to the crit

@@ -32,5 +32,11 @@ class Algorithm(ABC):
         """
         return payload
 
+    def preprocess_signature(self, digest: bytes) -> bytes:
+        return digest
+
+    def postprocess_signature(self, digest: bytes) -> bytes:
+        return digest
+
     def __iter__(self):
         return iter(self.get_args())
