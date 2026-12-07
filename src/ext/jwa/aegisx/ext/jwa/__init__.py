@@ -1,0 +1,117 @@
+from .aes import AESWrappingAlgorithm
+from .aes import AESEncryptionAlgorithm
+from .bases import JSONWebAlgorithm
+from .dilithium import MLDSA
+from .ec import ES
+from .ecdh import ECDH
+from .ed import EdwardsCurveDSA
+from .hmac import HS
+from .pbes import PBES
+from .rsa import PS
+from .rsa import RS
+from .rsa import PKCS
+from .rsa import OAEP
+from .wrapping import AESKW
+
+
+__all__: list[str] = [
+    'JSONWebAlgorithm',
+    'HS256',
+    'HS384',
+    'HS512',
+    'RS256',
+    'RS384',
+    'RS512',
+    'PS256',
+    'PS384',
+    'PS512',
+    'ES256',
+    'ES256K',
+    'ES384',
+    'ES512',
+    'EdDSA',
+    'Ed448',
+    'Ed25519',
+    'Sr25519',
+    'MLDSA44',
+    'MLDSA65',
+    'MLDSA87',
+    'A128KW',
+    'A192KW',
+    'A256KW',
+    'ECDH_ES',
+    'ECDH_ES_A128KW',
+    'ECDH_ES_A192KW',
+    'ECDH_ES_A256KW',
+    'A128GCMKW',
+    'A192GCMKW',
+    'A256GCMKW',
+    'RSA_1',
+    'RSA_OAEP',
+    'RSA_OAEP_256',
+    'RSA_OAEP_384',
+    'RSA_OAEP_512',
+    'PBES2_HS256_A128KW',
+    'PBES2_HS384_A192KW',
+    'PBES2_HS512_A256KW',
+    'A128GCM',
+    'A192GCM',
+    'A256GCM',
+    'A128CBC_HS256',
+    'A192CBC_HS384',
+    'A256CBC_HS512',
+]
+
+#HS1             = HS('HS1', digestalg='sha1')
+HS256           = HS('HS256', digestalg='sha256')
+HS384           = HS('HS384', digestalg='sha384')
+HS512           = HS('HS512', digestalg='sha512')
+#RS1             = RS('RS1', digestalg='sha1')
+RS256           = RS('RS256', digestalg='sha256')
+RS384           = RS('RS384', digestalg='sha384')
+RS512           = RS('RS512', digestalg='sha512')
+PS256           = PS('PS256', digestalg='sha256')
+PS384           = PS('PS384', digestalg='sha384')
+PS512           = PS('PS512', digestalg='sha512')
+ES256           = ES('ES256', crv='P-256', digestalg='sha256')
+ES384           = ES('ES384', crv='P-384', digestalg='sha384')
+ES512           = ES('ES512', crv='P-521', digestalg='sha512')
+BS256           = ES('BS256', crv='B-256', digestalg='sha256')
+BS384           = ES('BS384', crv='B-384', digestalg='sha384')
+BS512           = ES('BS512', crv='B-512', digestalg='sha512')
+ES256K          = ES('ES256K', crv='P-256K', digestalg='sha256')
+EdDSA           = EdwardsCurveDSA('EdDSA')
+Ed448           = EdwardsCurveDSA('Ed448', crv='Ed448')
+Ed25519         = EdwardsCurveDSA('Ed25519', crv='Ed25519')
+Sr25519         = EdwardsCurveDSA('Sr25519', crv='Sr25519')
+MLDSA44         = MLDSA('ML-DSA-44')
+MLDSA65         = MLDSA('ML-DSA-65')
+MLDSA87         = MLDSA('ML-DSA-87')
+
+# Key wrapping algorithms
+A128KW              = AESKW('A128KW', 16)
+A192KW              = AESKW('A192KW', 24)
+A256KW              = AESKW('A256KW', 32)
+ECDH_ES             = ECDH('ECDH-ES')
+ECDH_ES_A128KW      = ECDH('ECDH-ES+A128KW', wrap=A128KW)
+ECDH_ES_A192KW      = ECDH('ECDH-ES+A192KW', wrap=A192KW)
+ECDH_ES_A256KW      = ECDH('ECDH-ES+A256KW', wrap=A256KW)
+A128GCMKW           = AESWrappingAlgorithm('A128GCMKW', l=16)
+A192GCMKW           = AESWrappingAlgorithm('A192GCMKW', l=24)
+A256GCMKW           = AESWrappingAlgorithm('A256GCMKW', l=32)
+RSA_1               = PKCS('RSA_1')
+RSA_OAEP            = OAEP('RSA-OAEP', digestalg='sha1')
+RSA_OAEP_256        = OAEP('RSA-OAEP-256', digestalg='sha256')
+RSA_OAEP_384        = OAEP('RSA-OAEP-384', digestalg='sha384')
+RSA_OAEP_512        = OAEP('RSA-OAEP-512', digestalg='sha512')
+PBES2_HS256_A128KW  = PBES('PBES2-HS256+A128KW', 'sha256', 'A128KW')
+PBES2_HS384_A192KW  = PBES('PBES2-HS384+A192KW', 'sha384', 'A192KW')
+PBES2_HS512_A256KW  = PBES('PBES2-HS512+A256KW', 'sha512', 'A256KW')
+
+# Content encryption algorithms
+A128GCM         = AESEncryptionAlgorithm('A128GCM', l=16, mode='GCM')
+A192GCM         = AESEncryptionAlgorithm('A192GCM', l=24, mode='GCM')
+A256GCM         = AESEncryptionAlgorithm('A256GCM', l=32, mode='GCM')
+A128CBC_HS256   = AESEncryptionAlgorithm('A128CBC+HS256', l=16, mode='CBC', digestmod='sha256')
+A192CBC_HS384   = AESEncryptionAlgorithm('A192CBC+HS384', l=24, mode='CBC', digestmod='sha384')
+A256CBC_HS512   = AESEncryptionAlgorithm('A256CBC+HS512', l=32, mode='CBC', digestmod='sha512')
