@@ -1,4 +1,8 @@
+import json
+
 import pytest
+from libcanonical.types import Base64
+from libcanonical.utils.encoding import b64decode_json
 
 from aegisx.ext.jwk import JSONWebKeySet
 from aegisx.ext.jwk import JSONWebKey
@@ -52,3 +56,23 @@ class TestJSONWebKeySetInterface:
         jwks = JSONWebKeySet(keys=[k])
         with pytest.raises(KeyError):
             jwks['foo']
+
+    def test_encode_uses_alias(self, k: JSONWebKey):
+        k = k.copy()
+        k.root.x5t_s256 = Base64(b'Hello world!')
+        jwks = JSONWebKeySet(keys=[k])
+        d = b64decode_json(jwks.encode())
+        assert isinstance(d, dict)
+        assert 'keys' in d
+        assert isinstance(d['keys'], list)
+        assert 'x5t#S256' in d['keys'][0]
+
+    def test_dumps_uses_alias(self, k: JSONWebKey):
+        k = k.copy()
+        k.root.x5t_s256 = Base64(b'Hello world!')
+        jwks = JSONWebKeySet(keys=[k])
+        d = json.loads(jwks.dumps())
+        assert isinstance(d, dict)
+        assert 'keys' in d
+        assert isinstance(d['keys'], list)
+        assert 'x5t#S256' in d['keys'][0]

@@ -1,6 +1,7 @@
 from typing import Any
 
 import pydantic
+from libcanonical.utils.encoding import b64encode
 
 from .jsonwebkey import JSONWebKey
 
@@ -28,6 +29,18 @@ class JSONWebKeySet(pydantic.BaseModel):
         self.__thumbprints[t] = key
         if key.kid:
             self.__index[key.kid] = key
+
+    def dumps(self) -> str:
+        return self.model_dump_json(
+            by_alias=True,
+            exclude_computed_fields=True,
+            exclude_defaults=True,
+            exclude_none=True,
+            exclude_unset=True
+        )
+
+    def encode(self) -> bytes:
+        return b64encode(self.dumps())
 
     def model_post_init(self, context: Any) -> None:
         self.__index = {x.kid: x for x in self.keys if x.kid}
