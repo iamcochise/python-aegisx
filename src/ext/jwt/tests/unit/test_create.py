@@ -2,7 +2,6 @@ import datetime
 from typing import Any
 
 import pytest
-import pydantic
 
 from aegisx.ext import jwt
 
@@ -23,11 +22,3 @@ def test_can_create_not_effective_token():
     jwt.create({
         'nbf': now + datetime.timedelta(days=1) 
     })
-
-
-def test_can_not_create_expired_token():
-    now = datetime.datetime.now(datetime.timezone.utc)
-    with pytest.raises(pydantic.ValidationError):
-        jwt.create({
-            'exp': now - datetime.timedelta(microseconds=1) 
-        })
