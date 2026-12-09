@@ -10,9 +10,9 @@ endif
 
 env:
 	@$(python) -m venv $(python.envdir)
-	@$(python.pip) install -U sphinx piccolo-theme sphinx-autodoc-sphinx
+	@$(python.pip) install -U sphinx sphinx-autodoc-sphinx python-docs-theme
 	@$(foreach m, $(python.devmodules), $(python.pip) install -e '$(m)[develop]';)
 
 
 docs:
-	@$(python.envdir)/bin/sphinx-build -M html src/docs docs
+	@$(python.envdir)/bin/sphinx-build -M dirhtml src/docs docs
