@@ -1,3 +1,19 @@
+"""
+===============================
+``aegisx.types`` — Common types
+===============================
+
+Model field types
+-----------------
+.. autoclass:: CertificateURN
+    :members:
+    :exclude-members: __new__
+
+
+.. autoclass:: X509Certificate
+    :members:
+    :exclude-members: __init__
+"""
 from ._certificateurn import CertificateURN
 from ._digestalgorithm import DigestAlgorithm
 from ._ellipticcurve import EllipticCurve

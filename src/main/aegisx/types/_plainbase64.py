@@ -17,6 +17,7 @@ T = TypeVar('T', bound='PlainBase64')
 
 
 class PlainBase64(bytes):
+    """A subclass of :class:`bytes` that serializes to standard base64-encoding."""
     __module__: str = 'aegisx.types'
 
     @classmethod

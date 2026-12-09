@@ -11,6 +11,9 @@ from pydantic import GetJsonSchemaHandler
 
 
 class X509Certificate:
+    """Represents a syntactically valid X.509 certificate. See also
+    :class:`cryptography.x509.Certificate`.
+    """
     _crt: x509.Certificate
 
     @classmethod
