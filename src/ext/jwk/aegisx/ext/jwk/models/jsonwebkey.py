@@ -220,6 +220,10 @@ class JSONWebKey(
         """
         return self.root.is_public()
 
+    def is_qualified(self) -> bool:
+        """Return ``True`` if the :attr`alg` and :attr:`key_ops` claims are specified."""
+        return bool(self.root.alg and self.root.key_ops)
+
     @requires(op='sign', use='sig')
     def sign(
         self,

@@ -1,3 +1,89 @@
+"""
+The :mod:`aegisx.ext.jwa` package specifies the algorithms that are used with
+JSON Object Signing and Encryption (JOSE) as defined in :rfc:`7518`, :rfc:`8037`,
+:rfc:`8410`, :rfc:`8812`, :rfc:`9864` and :rfc:`9964`. It also allows the registration of
+custom algorithms for private deployments.
+
+Available algorithms
+====================
+The :mod:`aegisx.ext.jwa` package exports the standardized algorithms listed
+below:
+
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| **Identifier**        | **Usage** | **Description**                                   | **Reference**             |
++=======================+===========+===================================================+===========================+
+| ``HS256``             | Sign      | HMAC using SHA-256                                | :rfc:`7518`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``HS384``             | Sign      | HMAC using SHA-384                                | :rfc:`7518`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``HS512``             | Sign      | HMAC using SHA-512                                | :rfc:`7518`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``RS256``             | Sign      | RSA with PKCS #1 v1.5 padding and                 | :rfc:`7518`               |
+|                       |           | SHA-256 hashing.                                  |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``RS384``             | Sign      | RSA with PKCS #1 v1.5 padding and                 | :rfc:`7518`               |
+|                       |           | SHA-384 hashing.                                  |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``RS512``             | Sign      | RSA with PKCS #1 v1.5 padding and                 | :rfc:`7518`               |
+|                       |           | SHA-512 hashing.                                  |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``PS256``             | Sign      | RSA with PSS padding and                          | :rfc:`7518`               |
+|                       |           | SHA-256 hashing.                                  |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``PS384``             | Sign      | RSA with PSS padding and                          | :rfc:`7518`               |
+|                       |           | SHA-384 hashing.                                  |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``PS512``             | Sign      | RSA with PSS padding and                          | :rfc:`7518`               |
+|                       |           | SHA-512 hashing.                                  |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ES256``             | Sign      | Elliptic curve P-256 (``secp256r1prime256v1``)    | :rfc:`7518`               |
+|                       |           | with SHA-256 hashing.                             |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ES384``             | Sign      | Elliptic curve P-384 (``secp384r1``)              | :rfc:`7518`               |
+|                       |           | with SHA-384 hashing.                             |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ES512``             | Sign      | Elliptic curve P-521 (``secp521r1``)              | :rfc:`7518`               |
+|                       |           | with SHA-512 hashing.                             |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ES256K``            | Sign      | Elliptic curve P-256K (``secp256k1``)             | :rfc:`8810`               |
+|                       |           | with SHA-256 hashing.                             |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``EdDSA``             | Sign      | Edwards-curve DSA with Ed448 or Ed25519           | :rfc:`8037`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``Ed448``             | Sign      | Edwards-curve DSA with Ed448                      | :rfc:`9864`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``Ed25519``           | Sign      | Edwards-curve DSA with Ed25519                    | :rfc:`9864`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ML-DSA-44``         | Sign      | DSA with MLA-DSA-44                               | :rfc:`9964`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ML-DSA-65``         | Sign      | DSA with MLA-DSA-65                               | :rfc:`9964`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``ML-DSA-87``         | Sign      | DSA with MLA-DSA-87                               | :rfc:`9964`               |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| **Non-standard named algorithms**                                                                                 |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``BS256``             | Sign      | Elliptic curve ``brainpoolP256r1`` with SHA-256   |                           |
+|                       |           | hashing.                                          |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``BS384``             | Sign      | Elliptic curve ``brainpoolP384r1`` with SHA-384   |                           |
+|                       |           | hashing.                                          |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``BS512``             | Sign      | Elliptic curve ``brainpoolP512r1`` with SHA-512   |                           |
+|                       |           | hashing.                                          |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+| ``Sr25519``           | Sign      | Schnorr-signature with Curve25519-based           |                           |
+|                       |           | with Ristretto255                                 |                           |
++-----------------------+-----------+---------------------------------------------------+---------------------------+
+
+All algorithms listed in the above table are compatible with :mod:`aegisx.ext.jose`.
+
+``JSONWebAlgorithm`` objects
+============================
+Each algorithm is implemented as a subclass of :class:`JSONWebAlgorithm`. An instance
+represents a specific implementation of a certain cryptographic category. For example,
+the RSA signing algorithms are implemented as the subclasses :class:`PS` and :class:`RS`,
+representing PSS and PKCS #1 v1.5 signature algorithms respectively.
+"""
 from .aes import AESWrappingAlgorithm
 from .aes import AESEncryptionAlgorithm
 from .bases import JSONWebAlgorithm
@@ -29,6 +115,9 @@ __all__: list[str] = [
     'ES256K',
     'ES384',
     'ES512',
+    'BS256',
+    'BS384',
+    'BS512',
     'EdDSA',
     'Ed448',
     'Ed25519',
@@ -46,7 +135,7 @@ __all__: list[str] = [
     'A128GCMKW',
     'A192GCMKW',
     'A256GCMKW',
-    'RSA_1',
+    'RSA1_5',
     'RSA_OAEP',
     'RSA_OAEP_256',
     'RSA_OAEP_384',
@@ -99,7 +188,7 @@ ECDH_ES_A256KW      = ECDH('ECDH-ES+A256KW', wrap=A256KW)
 A128GCMKW           = AESWrappingAlgorithm('A128GCMKW', l=16)
 A192GCMKW           = AESWrappingAlgorithm('A192GCMKW', l=24)
 A256GCMKW           = AESWrappingAlgorithm('A256GCMKW', l=32)
-RSA_1               = PKCS('RSA_1')
+RSA1_5              = PKCS('RSA1_5')
 RSA_OAEP            = OAEP('RSA-OAEP', digestalg='sha1')
 RSA_OAEP_256        = OAEP('RSA-OAEP-256', digestalg='sha256')
 RSA_OAEP_384        = OAEP('RSA-OAEP-384', digestalg='sha384')
