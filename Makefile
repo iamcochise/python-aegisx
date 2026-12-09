@@ -14,5 +14,13 @@ env:
 	@$(foreach m, $(python.devmodules), $(python.pip) install -e '$(m)[develop]';)
 
 
+docker-image:
+	@docker build -t cochise/python-aegisx:playground .
+
+
+docker-push: docker-image
+	@docker push cochise/python-aegisx:playground
+
+
 docs:
 	@$(python.envdir)/bin/sphinx-build -M dirhtml src/docs docs
