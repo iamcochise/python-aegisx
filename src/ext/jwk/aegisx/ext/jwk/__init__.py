@@ -20,7 +20,7 @@ Classes
 .. autoclass:: JSONWebKey
     :members:
     :member-order: groupwise
-    :exclude-members: model_config
+    :exclude-members: model_config,model_post_init,copy
 
 """
 from typing import Awaitable
