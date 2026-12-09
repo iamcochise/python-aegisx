@@ -8,7 +8,7 @@ from setuptools import setup # type: ignore
 
 SETUPDIR = pathlib.Path(__file__).parent
 
-PKGDIR = SETUPDIR.joinpath(f'aegisx/ext/{SETUPDIR.name}')
+PKGDIR = SETUPDIR.joinpath(f'aegisx/ext/jwt')
 
 packages = find_namespace_packages(
     where='.',
