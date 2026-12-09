@@ -40,7 +40,10 @@ html_static_path = ['_static']
 # https://www.sphinx-doc.org/en/master/usage/extensions/intersphinx.html#configuration
 
 intersphinx_mapping = {
+    'cryptography': ('https://cryptography.io/en/latest/',None),
+    'dependency_injector': ('https://python-dependency-injector.ets-labs.org/', None),
     'python': ('https://docs.python.org/3', None),
+    'pydantic': ('https://docs.pydantic.dev/latest', None),
 }
 
 autodoc_class_signature = 'separated'
