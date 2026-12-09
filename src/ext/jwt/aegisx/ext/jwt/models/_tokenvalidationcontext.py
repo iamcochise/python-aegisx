@@ -153,7 +153,7 @@ class TokenValidationContext(pydantic.BaseModel, BaseTokenValidationContext, Gen
             else:
                 v = token.claims.get(name)
             if v is None:
-                self.reject(f'The "{name} claim must be present."', claim=name)
+                self.reject(f'The "{name}" claim must be present."', claim=name)
 
     def validate_sub(self, token: T):
         if not self.profile.subjects:
