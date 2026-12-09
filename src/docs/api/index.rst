@@ -8,5 +8,5 @@ API Documentation
    :titlesonly:
    :caption: Contents:
 
-   types
+   ext/jwa
    ext/jwt

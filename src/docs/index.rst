@@ -24,6 +24,13 @@ clean, pluggable architecture that adapts to your needs — without sacrificing
 clarity or control.
 
 
+.. code-block:: bash 
+   :caption: **Impatient? Run the command below in a terminal and get started immediately!**
+
+   docker run --rm -it cochise/python-aegisx:playground
+
+*Never run terminal commands if you do not know the exact meaning of all parameters.*
+
 Overview
 ========
 The AegisX project is modular by design and is implemented as a set of Python packages within the
