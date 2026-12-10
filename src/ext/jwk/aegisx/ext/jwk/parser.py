@@ -47,7 +47,7 @@ class KeyParser:
 
     @parse.register
     def _parse_pem(self, k: bytes):
-        delimiter = k.split(b'\n')[0]
+        delimiter = k.split(b'\n')[0].strip()
         match delimiter:
             case b'-----BEGIN PUBLIC KEY-----':
                 p = self.parse(load_pem_public_key(k))
