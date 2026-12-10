@@ -62,6 +62,9 @@ class RSAPublicKey(
     def is_public(self) -> bool:
         return True
 
+    def length(self) -> int:
+        return self.public_key().key_size
+
     def public_key(self):
         return self.public_numbers().public_key()
 

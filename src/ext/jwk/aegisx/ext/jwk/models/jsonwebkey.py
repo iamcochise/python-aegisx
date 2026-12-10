@@ -55,6 +55,7 @@ class JSONWebKey(
     OKP: ClassVar[UnionType] = EdwardsCurvePrivateKey | EdwardsCurvePublicKey
     AKP: ClassVar[UnionType] = DilithiumPrivateKey | DilithiumPublicKey
     OCT: ClassVar[UnionType] = SymmetricSigningKey | SymmetricEncryptionKey
+    supported_key_types: ClassVar[set[str]] = {'AKP', 'EC', 'OKP', 'RSA', 'oct'}
 
     @property
     def alg(self):
@@ -80,6 +81,11 @@ class JSONWebKey(
     def kty(self):
         """The ``kty`` (key type) claim of the JWK."""
         return self.root.kty
+
+    @property
+    def length(self):
+        """The length of the key in bytes."""
+        return self.root.length()
 
     @property
     def use(self):
@@ -221,8 +227,28 @@ class JSONWebKey(
         return self.root.is_public()
 
     def is_qualified(self) -> bool:
-        """Return ``True`` if the :attr`alg` and :attr:`key_ops` claims are specified."""
+        """Return ``True`` if the :attr:`alg` and :attr:`key_ops` claims are specified."""
         return bool(self.root.alg and self.root.key_ops)
+
+    @classmethod
+    def model_validate(cls, obj: dict[str, Any], **kwargs: Any):
+        kty: Literal['AKP', 'EC', 'OKP', 'RSA', 'oct'] | None = obj.get('kty')
+        if kty is None:
+            raise ValueError(f'The "kty" parameter is required.')
+        if kty not in cls.supported_key_types:
+            raise ValueError(f'Unsupported key type: {kty[:3]}')
+        match kty:
+            case 'AKP':
+                adapter = pydantic.TypeAdapter(DilithiumPrivateKey | DilithiumPublicKey)
+            case 'EC':
+                adapter = pydantic.TypeAdapter(EllipticCurvePrivateKey | EllipticCurvePublicKey)
+            case 'OKP':
+                adapter = pydantic.TypeAdapter(EdwardsCurvePrivateKey | EdwardsCurvePublicKey)
+            case 'RSA':
+                adapter = pydantic.TypeAdapter(RSAPrivateKey | RSAPublicKey)
+            case 'oct':
+                adapter = pydantic.TypeAdapter(SymmetricEncryptionKey | SymmetricSigningKey)
+        return cls(root=adapter.validate_python(obj, **kwargs))
 
     @requires(op='sign', use='sig')
     def sign(
@@ -232,7 +258,7 @@ class JSONWebKey(
         alg: JSONWebAlgorithm | None = None
     ) -> bytes:
         alg = self.__get_alg(alg)
-        alg.validate_key(self, 'sign')
+        alg.validate_op(self, 'sign')
         return self.root.sign(message, alg=alg)
 
     def thumbprint(
@@ -253,7 +279,7 @@ class JSONWebKey(
         this :class:`JSONWebKey`.
         """
         alg = self.__get_alg(alg)
-        alg.validate_key(self, op='verify')
+        alg.validate_op(self, op='verify')
         return self.root.verify(alg.preprocess_signature(signature), payload, alg=alg)
 
     def __get_alg(self, alg: JSONWebAlgorithm | None):

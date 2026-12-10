@@ -27,3 +27,6 @@ class SymmetricEncryptionKey(
 
     def is_public(self) -> bool:
         return False
+
+    def length(self) -> int:
+        return len(self.k)

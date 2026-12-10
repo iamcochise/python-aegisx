@@ -1,7 +1,10 @@
 from typing import Literal
+from typing import TYPE_CHECKING
 
 from .bases import ContentEncryptionAlgorithm
 from .bases import KeyEncryptionAlgorithm
+if TYPE_CHECKING:
+    from aegisx.ext.jwk.models import JSONWebKey
 
 
 class AESWrappingAlgorithm(KeyEncryptionAlgorithm):
@@ -20,6 +23,11 @@ class AESWrappingAlgorithm(KeyEncryptionAlgorithm):
     ):
         super().__init__(name)
         self._keylen = l
+
+    def validate_key(self, k: 'JSONWebKey'):
+        super().validate_key(k)
+        if k.length != self._keylen:
+            raise ValueError(f"Invalid key length for {self}: got {k.length}, {self._keylen} required.")
 
 
 class AESEncryptionAlgorithm(ContentEncryptionAlgorithm):
@@ -44,3 +52,8 @@ class AESEncryptionAlgorithm(ContentEncryptionAlgorithm):
         self._digestmod = digestmod
         self._keylen = l
         self._mode = mode
+
+    def validate_key(self, k: 'JSONWebKey'):
+        super().validate_key(k)
+        if k.length != self._keylen:
+            raise ValueError(f"Invalid key length for {self}: got {k.length}, {self._keylen} required.")

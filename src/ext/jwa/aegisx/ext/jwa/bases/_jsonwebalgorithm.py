@@ -95,13 +95,20 @@ class JSONWebAlgorithm(Algorithm):
         ])
 
     def update_key(self, k: 'JSONWebKey'):
+        self.validate_key(k)
         k.root.use = self.__usage__ # type: ignore
         if k.is_private() and not k.is_symmetric():
             k.root.key_ops = self.__private_key_ops__ # type: ignore
         elif k.is_symmetric():
             k.root.key_ops = self.__key_ops__ # type: ignore
 
-    def validate_key(self, k: 'JSONWebKey', op: KeyOperationType | None = None):
+    def validate_key(self, k: 'JSONWebKey'):
+        """Validates that the claims specified on the key are compatible with this
+        algorithm.
+        """
+        pass
+
+    def validate_op(self, k: 'JSONWebKey', op: KeyOperationType | None = None):
         if k.kty not in self.__key_types__:
             raise ValueError(f'Algorithm {self} does not support keys of type {k.kty}')
         if op is not None and op not in self.__key_ops__:

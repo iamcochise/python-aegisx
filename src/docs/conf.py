@@ -46,6 +46,7 @@ intersphinx_mapping = {
     'pydantic': ('https://docs.pydantic.dev/latest', None),
 }
 
+autodoc_member_order = 'groupwise'
 autodoc_class_signature = 'separated'
 html_show_sourcelink = False
 #autodoc_typehints = 'description'

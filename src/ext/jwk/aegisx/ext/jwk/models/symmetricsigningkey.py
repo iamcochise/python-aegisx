@@ -5,7 +5,6 @@ import pydantic
 from libcanonical.types import Base64
 
 from aegisx.types import SymmetricSigningKey as SymmetricSigningKeyImpl
-from aegisx.ext.jwa import JSONWebAlgorithm
 from ..types import KeyOperationSet
 from .jwkbase import JWKBase
 
@@ -33,20 +32,13 @@ class SymmetricSigningKey(
     def _validate_length(self, context: Any):
         self.use = 'sig'
         self.key_ops = KeyOperationSet({'sign', 'verify'})
-        length = len(self.k)
-        match length:
-            case 32: self.alg = JSONWebAlgorithm.get('HS256')
-            case 48: self.alg = JSONWebAlgorithm.get('HS384')
-            case 64: self.alg = JSONWebAlgorithm.get('HS512')
-            case _:
-                raise ValueError(
-                    'Symmetric signing key of type "oct" must be 32, 48 '
-                    'or 64 bytes long.'
-                )
         return self
 
     def is_public(self) -> bool:
         return False
+
+    def length(self) -> int:
+        return len(self.k)
 
     def private_key(self) -> Any:
         return SymmetricSigningKeyImpl(k=self.k)

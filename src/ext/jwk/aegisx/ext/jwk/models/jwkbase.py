@@ -240,6 +240,9 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     def is_public(self) -> bool:
         raise NotImplementedError
 
+    def length(self) -> int:
+        raise NotImplementedError
+
     def private_key(self) -> Any:
         raise NotImplementedError
 

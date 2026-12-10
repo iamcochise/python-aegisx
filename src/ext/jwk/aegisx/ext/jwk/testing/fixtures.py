@@ -63,13 +63,13 @@ TEST_KEYS = JSONWebKeySet(
         jwk.symmetric(48, use='sig', kid='HS384', alg='HS384'),
         jwk.symmetric(64, use='sig', kid='HS512', alg='HS512'),
         # Key Encryption Keys (KEK).
-        jwk.symmetric(15, use='enc', kid='A128KW', alg='A128KW'),
+        jwk.symmetric(16, use='enc', kid='A128KW', alg='A128KW'),
         jwk.symmetric(24, use='enc', kid='A192KW', alg='A192KW'),
         jwk.symmetric(32, use='enc', kid='A256KW', alg='A256KW'),
-        jwk.symmetric(15, use='enc', kid='A128GCMKW', alg='A128GCMKW'),
+        jwk.symmetric(16, use='enc', kid='A128GCMKW', alg='A128GCMKW'),
         jwk.symmetric(24, use='enc', kid='A192GCMKW', alg='A192GCMKW'),
         jwk.symmetric(32, use='enc', kid='A256GCMKW', alg='A256GCMKW'),
-        rsa2048.copy(kid='RSA_1', alg='RSA_1'),
+        rsa2048.copy(kid='RSA1_5', alg='RSA1_5'),
         rsa2048.copy(kid='RSA-OAEP', alg='RSA-OAEP'),
         rsa2048.copy(kid='RSA-OAEP-256', alg='RSA-OAEP-256'),
         rsa2048.copy(kid='RSA-OAEP-384', alg='RSA-OAEP-384'),
@@ -82,8 +82,8 @@ TEST_KEYS = JSONWebKeySet(
         jwk.symmetric(16, use='enc', kid='PBES2-HS384+A192KW', alg='PBES2-HS384+A192KW'),
         jwk.symmetric(16, use='enc', kid='PBES2-HS512+A256KW', alg='PBES2-HS512+A256KW'),
         jwk.symmetric(16, use='enc', kid='A128GCM', alg='A128GCM'),
-        jwk.symmetric(16, use='enc', kid='A192GCM', alg='A192GCM'),
-        jwk.symmetric(16, use='enc', kid='A256GCM', alg='A256GCM'),
+        jwk.symmetric(24, use='enc', kid='A192GCM', alg='A192GCM'),
+        jwk.symmetric(32, use='enc', kid='A256GCM', alg='A256GCM'),
     ])
 
 
