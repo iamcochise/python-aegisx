@@ -1,4 +1,3 @@
-from typing import cast
 from typing import Any
 from typing import Callable
 from typing import ClassVar
@@ -232,11 +231,10 @@ class JSONWebKey(
 
     @classmethod
     def model_validate(cls, obj: dict[str, Any], **kwargs: Any):
+        if (key := obj.pop('key', None)) is not None:
+            # The "kty" value may be None if only a key instance is provided.
+            obj.update(cls.__parser__.parse(key) or {})
         kty: Literal['AKP', 'EC', 'OKP', 'RSA', 'oct'] | None = obj.get('kty')
-        if kty is None:
-            raise ValueError(f'The "kty" parameter is required.')
-        if kty not in cls.supported_key_types:
-            raise ValueError(f'Unsupported key type: {kty[:3]}')
         match kty:
             case 'AKP':
                 adapter = pydantic.TypeAdapter(DilithiumPrivateKey | DilithiumPublicKey)
@@ -248,6 +246,8 @@ class JSONWebKey(
                 adapter = pydantic.TypeAdapter(RSAPrivateKey | RSAPublicKey)
             case 'oct':
                 adapter = pydantic.TypeAdapter(SymmetricEncryptionKey | SymmetricSigningKey)
+            case None: # pragma: no cover
+                raise ValueError(f'The "kty" parameter is required.')
         return cls(root=adapter.validate_python(obj, **kwargs))
 
     @requires(op='sign', use='sig')
@@ -265,6 +265,7 @@ class JSONWebKey(
         self,
         using: ThumbprintHashAlgorithm = 'sha256'
     ) -> str:
+        """Return the :rfc:`7638` JWK thumbprint of the key as a string."""
         return self.root.thumbprint(using=using)
 
     @requires(op='verify', use='sig')
@@ -292,17 +293,4 @@ class JSONWebKey(
         return alg
 
     def __repr__(self):
-        return f'JSONWebKey(kty={repr(self.root.kty)}, x5t_sha256={repr(self.root.thumbprint())})'
-
-    @pydantic.model_validator(mode='before')
-    @classmethod
-    def _parse_key_object(cls, values: Any) -> dict[str, Any]:
-        k: Any
-        if not isinstance(values, dict):
-            return values
-        values = cast(dict[str, Any], values)
-        k = values.get('key')
-        if k is not None and (claims := cls.__parser__.parse(k)):
-            del values['key']
-            values.update(claims)
-        return values
+        return f'JSONWebKey(kty={repr(self.root.kty)}, thumbprint={repr(self.root.thumbprint())})'

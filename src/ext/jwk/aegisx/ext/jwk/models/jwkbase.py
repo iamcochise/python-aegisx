@@ -243,6 +243,10 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     def length(self) -> int:
         raise NotImplementedError
 
+    def pem(self) -> bytes:
+        """Encode the key material to the PEM format and return a byte-sequence."""
+        raise NotImplementedError
+
     def private_key(self) -> Any:
         raise NotImplementedError
 

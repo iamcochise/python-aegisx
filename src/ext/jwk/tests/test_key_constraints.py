@@ -1,5 +1,7 @@
+import pydantic
 import pytest
 
+from aegisx.ext.jwk import JSONWebKey
 from aegisx.ext.jwk import JSONWebKeySet
 from aegisx.ext.jwk import ForbiddenKeyOperation
 from aegisx.ext.jwk import ForbiddenKeyUse
@@ -36,7 +38,7 @@ from aegisx.ext.jwk import ForbiddenKeyUse
     ('A128GCMKW',          False, False, True,  True,  False, True, 'enc'),
     ('A192GCMKW',          False, False, True,  True,  False, True, 'enc'),
     ('A256GCMKW',          False, False, True,  True,  False, True, 'enc'),
-    ('RSA_1',              False, False, True,  False, False, True, 'enc'),
+    ('RSA1_5',             False, False, True,  False, False, True, 'enc'),
     ('RSA-OAEP',           False, False, True,  False, False, True, 'enc'),
     ('RSA-OAEP-256',       False, False, True,  False, False, True, 'enc'),
     ('RSA-OAEP-384',       False, False, True,  False, False, True, 'enc'),
@@ -150,3 +152,46 @@ class TestKeyConstraints:
         k = jwks[alg].copy()
         with pytest.raises(ForbiddenKeyOperation):
             k.verify(b'', b'Hello world!')
+
+    def test_use_must_be_sig(
+        self,
+        jwks: JSONWebKeySet,
+        alg: str,
+        sign: bool,
+        encrypt: bool,
+        unwrap: bool,
+        symmetric: bool,
+        elliptic: bool,
+        private: bool,
+        use: str
+    ):
+        if not sign:
+            pytest.skip()
+        k = jwks[alg]
+        with pytest.raises(pydantic.ValidationError):
+            JSONWebKey.model_validate({
+                **k.model_dump(),
+                'use': 'enc'
+            })
+
+
+    def test_use_must_be_enc(
+        self,
+        jwks: JSONWebKeySet,
+        alg: str,
+        sign: bool,
+        encrypt: bool,
+        unwrap: bool,
+        symmetric: bool,
+        elliptic: bool,
+        private: bool,
+        use: str
+    ):
+        if not encrypt and not unwrap:
+            pytest.skip()
+        k = jwks[alg]
+        with pytest.raises(pydantic.ValidationError):
+            JSONWebKey.model_validate({
+                **k.model_dump(),
+                'use': 'sig'
+            })

@@ -2,6 +2,7 @@ import pydantic
 import pytest
 from libcanonical.types import Base64
 
+from aegisx.ext import jwk
 from aegisx.ext.jwk.models import JSONWebKey
 
 
@@ -54,3 +55,14 @@ def test_use_must_match_key_ops(k: JSONWebKey, use: str, key_ops: set[str]):
             'use': use,
             'key_ops': key_ops
         })
+
+
+def test_is_qualified():
+    k1 = jwk.ec()
+    assert not k1.is_qualified()
+    k2 = JSONWebKey.model_validate({
+        **k1.model_dump(by_alias=True),
+        'alg': 'ES256',
+        'key_ops': {'sign'}
+    })
+    assert k2.is_qualified()

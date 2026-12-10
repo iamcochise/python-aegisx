@@ -1,5 +1,3 @@
-from typing import cast
-from typing import Any
 from typing import Literal
 
 import pydantic
@@ -43,8 +41,7 @@ class RSAPublicKey(
 
     @pydantic.model_validator(mode='after')
     def _validate_key_length(self):
-        public = self.public_key()
-        if public.key_size < 2048:
+        if self.length() < 2048:
             raise ValueError('An RSA key must be at least 2048 bits long.')
         return self
 

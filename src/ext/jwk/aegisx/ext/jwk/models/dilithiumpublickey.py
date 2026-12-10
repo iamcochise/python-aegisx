@@ -30,13 +30,6 @@ class DilithiumPublicKey(
         )
     )
 
-    @pydantic.field_validator('alg', mode='before')
-    @classmethod
-    def _validate_alg(cls, value: str | None):
-        if value is None:
-            raise ValueError('The "alg" parameter is required for Dilithium keys.')
-        return value
-
     @pydantic.model_validator(mode='after')
     def _validate_key_length(self):
         alg = cast(Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'] | None, self.alg)
