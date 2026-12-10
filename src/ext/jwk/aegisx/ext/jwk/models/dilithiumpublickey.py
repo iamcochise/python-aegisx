@@ -2,6 +2,7 @@ from typing import Any, Literal
 from typing import cast
 
 import pydantic
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from libcanonical.types import Base64
 
@@ -57,6 +58,12 @@ class DilithiumPublicKey(
 
     def is_public(self) -> bool:
         return True
+
+    def pem(self) -> bytes:
+        return self.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
 
     def public_key(self) -> Any:
         assert self.alg is not None

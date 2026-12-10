@@ -1,6 +1,7 @@
 from typing import Literal
 
 import pydantic
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from libcanonical.types import Base64
 
@@ -76,6 +77,12 @@ class EllipticCurvePublicKey(
 
     def is_public(self) -> bool:
         return True
+
+    def pem(self) -> bytes:
+        return self.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
 
     def public_key(self):
         return self.public_numbers().public_key()

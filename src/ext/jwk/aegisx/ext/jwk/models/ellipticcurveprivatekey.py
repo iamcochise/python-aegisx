@@ -1,6 +1,7 @@
 from typing import Any
 
 import pydantic
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from libcanonical.types import Base64
 
@@ -28,6 +29,13 @@ class EllipticCurvePrivateKey(EllipticCurvePublicKey):
 
     def is_public(self) -> bool:
         return False
+
+    def pem(self) -> bytes:
+        return self.private_key().private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption()
+        )
 
     def private_key(self) -> Any:
         assert self.crv.curve_class

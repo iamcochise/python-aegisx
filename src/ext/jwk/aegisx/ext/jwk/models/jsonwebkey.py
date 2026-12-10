@@ -1,7 +1,9 @@
+import functools
 from typing import Any
 from typing import Callable
 from typing import ClassVar
 from typing import Literal
+from typing import Self
 from typing import TypeVar
 from typing import ParamSpec
 from typing import Union
@@ -118,6 +120,7 @@ class JSONWebKey(
         use: Literal['sig', 'enc'] | None = None
     ) -> Callable[[Callable[P, T]], Callable[P, T]]:
         def decorator_factory(func: Callable[..., Any]) -> Callable[..., Any]:
+            @functools.wraps(func)
             def f(self: 'JSONWebKey', *args: Any, **kwargs: Any) -> Any:
                 if use is not None and self.use and use != self.use:
                     raise ForbiddenKeyUse(
@@ -128,6 +131,7 @@ class JSONWebKey(
                         f'Key does not allow the "{op}" operation.'
                     )
                 return func(self, *args, **kwargs)
+            f.__doc__ = func.__doc__
             return f
         return decorator_factory
 
@@ -231,7 +235,11 @@ class JSONWebKey(
 
     @classmethod
     def model_validate(cls, obj: dict[str, Any], **kwargs: Any):
-        if (key := obj.pop('key', None)) is not None:
+        pem = obj.pop('pem', None)
+        key = obj.pop('key', None)
+        if pem is not None:
+            obj.update(cls.__parser__.parse(pem) or {})
+        if key is not None:
             # The "kty" value may be None if only a key instance is provided.
             obj.update(cls.__parser__.parse(key) or {})
         kty: Literal['AKP', 'EC', 'OKP', 'RSA', 'oct'] | None = obj.get('kty')
@@ -250,6 +258,31 @@ class JSONWebKey(
                 raise ValueError(f'The "kty" parameter is required.')
         return cls(root=adapter.validate_python(obj, **kwargs))
 
+    @classmethod
+    def parse(
+        cls,
+        k: bytes | str | dict[str, Any] | Self,
+        parser: KeyParser | None = None
+    ) -> Self:
+        """Parses the input value `k` to a :class:`JSONWebKey` instance."""
+        parser = parser or cls.__parser__
+        if isinstance(k, bytes):
+            k = bytes.decode(k, 'utf-8')
+        if isinstance(k, str) and str.startswith(k := k.strip(), '{'):
+            k = cls.model_validate_json(k, by_alias=True)
+        elif isinstance(k, str) and (p := parser.parse(k)) is not None:
+            k = p
+        if isinstance(k, dict):
+            k = cls.model_validate(k, by_alias=True)
+        assert isinstance(k, cls), repr(k)
+        return k
+
+    def pem(self) -> bytes:
+        """Return a byte-sequence holding the key in the PEM (PKCS #8) format,
+        if applicable, otherwise raise :exc:`NotImplementedError`.
+        """
+        return self.root.pem()
+
     @requires(op='sign', use='sig')
     def sign(
         self,
@@ -257,6 +290,14 @@ class JSONWebKey(
         *,
         alg: JSONWebAlgorithm | None = None
     ) -> bytes:
+        """Create a signature using the given algorithm `alg`. If `alg` is ``None``,
+        the algorithm specified by the :attr:`alg` claim is used, or a :exc:`ValueError`
+        is raised if the :class:`JSONWebKey` did not specify the `alg` claim.
+
+        If :attr:`use` or :attr:`key_ops` are set, then they must allow signing
+        operations (values ``sig`` and ``sign`` respectively). A :exc:`ValueError`
+        is raised otherwise.
+        """
         alg = self.__get_alg(alg)
         alg.validate_op(self, 'sign')
         return self.root.sign(message, alg=alg)
@@ -276,8 +317,14 @@ class JSONWebKey(
         *,
         alg: JSONWebAlgorithm | None = None
     ):
-        """Verifies that ``signature`` is valid for the given ``payload`` and
-        this :class:`JSONWebKey`.
+        """Verify signature `signature` using the given algorithm `alg`. If `alg`
+        is ``None``, the algorithm specified by the :attr:`alg` claim is used, or
+        a :exc:`ValueError` is raised if the :class:`JSONWebKey` did not specify
+        the `alg` claim.
+
+        If :attr:`use` or :attr:`key_ops` are set, then they must allow verify
+        operations (values ``sig`` and ``verify`` respectively). A :exc:`ValueError`
+        is raised otherwise.
         """
         alg = self.__get_alg(alg)
         alg.validate_op(self, op='verify')

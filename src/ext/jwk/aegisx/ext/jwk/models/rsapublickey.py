@@ -1,6 +1,7 @@
 from typing import Literal
 
 import pydantic
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from libcanonical.types import Base64
 
@@ -61,6 +62,12 @@ class RSAPublicKey(
 
     def length(self) -> int:
         return self.public_key().key_size
+
+    def pem(self) -> bytes:
+        return self.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
 
     def public_key(self):
         return self.public_numbers().public_key()

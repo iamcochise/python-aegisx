@@ -1,8 +1,11 @@
 from typing import Literal
 
 import pydantic
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed448
 from cryptography.hazmat.primitives.asymmetric import ed25519
+from cryptography.hazmat.primitives.asymmetric import x448
+from cryptography.hazmat.primitives.asymmetric import x25519
 from libcanonical.types import Base64
 
 from aegisx.types import EllipticCurve
@@ -55,9 +58,20 @@ class EdwardsCurvePublicKey(
     def is_public(self) -> bool:
         return True
 
+    def pem(self) -> bytes:
+        k = self.public_key()
+        if isinstance(k, RistrettoPublicKey):
+            raise NotImplementedError
+        return k.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+
     def public_key(self):
         match str(self.crv):
             case 'Ed448': return ed448.Ed448PublicKey.from_public_bytes(self.x)
             case 'Ed25519': return ed25519.Ed25519PublicKey.from_public_bytes(self.x)
             case 'Sr25519': return RistrettoPublicKey(self.x)
+            case 'X448': return x448.X448PublicKey.from_public_bytes(self.x)
+            case 'X25519': return x25519.X25519PublicKey.from_public_bytes(self.x)
             case _: raise NotImplementedError
