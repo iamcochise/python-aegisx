@@ -1,5 +1,8 @@
 from httpx import * # type: ignore
 
+from ._asyncclient import AsyncClient
+from ._client import Client
+
 
 __all__: list[str] = [
     "__description__",
