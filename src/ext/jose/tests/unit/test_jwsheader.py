@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from aegisx.types import X509Certificate
 from aegisx.ext import jwk
 from aegisx.ext.jose.models import JWSHeader
+from aegisx.ext.jose.models import JWSProtectedHeader
 from aegisx.ext.jose.models import JOSEValidationContext
 
 
@@ -64,7 +65,7 @@ def test_jws_header_all_fields_and_alias():
     sha1_bytes = b'\x01' * 20
     sha256_bytes = b'\x02' * 32
 
-    header = JWSHeader.model_validate({
+    header = JWSProtectedHeader.model_validate({
         'alg': 'RS256',
         'jku': 'https://example.com/.well-known/jwks.json',
         'jwk': key.model_dump(exclude_none=True),
@@ -98,19 +99,19 @@ def test_jws_header_all_fields_and_alias():
 
 
 def test_validate_critical_claims_paths():
-    assert JWSHeader.model_validate({'crit': None}).crit is None
+    assert JWSProtectedHeader.model_validate({'crit': None}).crit is None
 
-    valid = JWSHeader.model_validate({'alg': 'RS256', 'typ': 'JWT', 'crit': ['foo'], 'foo': 1})
+    valid = JWSProtectedHeader.model_validate({'alg': 'RS256', 'typ': 'JWT', 'crit': ['foo'], 'foo': 1})
     assert valid.crit == {'foo'}
 
     with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
-        JWSHeader.model_validate({'crit': ['unknown']})
+        JWSProtectedHeader.model_validate({'crit': ['unknown']})
 
     with pytest.raises(ValidationError, match='The "crit" claim in a JOSE header must not contain standard claims.'):
-        JWSHeader.model_validate({'alg': 'RS256', 'crit': ['alg', 'kid']})
+        JWSProtectedHeader.model_validate({'alg': 'RS256', 'crit': ['alg', 'kid']})
 
     with pytest.raises(ValidationError, match="Unsupported header parameter.*"):
-        JWSHeader.model_validate({'crit': ['z_ext', 'a_ext']})
+        JWSProtectedHeader.model_validate({'crit': ['z_ext', 'a_ext']})
 
 
 def test_is_disjoint():
@@ -132,11 +133,11 @@ def test_is_disjoint():
 
 
 def test_encode():
-    empty_encoded = JWSHeader.model_validate({}).encode()
+    empty_encoded = JWSProtectedHeader.model_validate({}).encode()
     assert isinstance(empty_encoded, bytes)
     assert json.loads(b64decode(empty_encoded)) == {}
 
-    header = JWSHeader.model_validate({
+    header = JWSProtectedHeader.model_validate({
         'alg': 'RS256',
         'kid': 'key-1',
         'typ': 'JWT',
@@ -150,8 +151,8 @@ def test_encode():
     assert decoded == {
         'alg': 'RS256',
         'kid': 'key-1',
-        'typ': 'JWT',
-        'cty': 'application/json',
+        'typ': 'jwt',
+        'cty': 'json',
         'crit': ['foo'],
         'foo': 1
     }
@@ -194,18 +195,18 @@ def test_encode():
 )
 def test_jws_header_invalid_input(invalid_input: Any):
     with pytest.raises(ValidationError):
-        JWSHeader.model_validate(invalid_input)
+        JWSProtectedHeader.model_validate(invalid_input)
 
 
 def test_b64_true_sets_crit():
-    header = JWSHeader(b64=False, crit={'b64'})
+    header = JWSProtectedHeader(b64=False, crit={'b64'})
     claims = header.model_dump(exclude_defaults=True, exclude_none=True)
     assert 'crit' in claims
     assert 'b64' in claims['crit']
 
 
 def test_extra_is_in_crit():
-    header = JWSHeader.model_validate({'foo': 1, 'crit': ['foo']})
+    header = JWSProtectedHeader.model_validate({'foo': 1, 'crit': ['foo']})
     assert header.model_extra is not None
     assert 'foo' in header.model_extra
 
@@ -219,13 +220,13 @@ def test_extra_is_in_crit():
 
 def test_extra_is_rejected_if_not_listed_as_crit():
     with pytest.raises(pydantic.ValidationError):
-        JWSHeader.model_validate({'foo': 1})
+        JWSProtectedHeader.model_validate({'foo': 1})
 
 
 def test_subclass_adds_crit():
     ctx = JOSEValidationContext(action='create')
 
-    class JOSEHeaderSubtype(JWSHeader):
+    class JOSEHeaderSubtype(JWSProtectedHeader):
         foo: int
 
     h = JOSEHeaderSubtype\

@@ -8,6 +8,7 @@ from aegisx.ext.jose.protocols import ICompatibilityTester
 from aegisx.ext.jwk import JSONWebKeySet
 from aegisx.ext.jwk import JSONWebKeySigner
 from aegisx.ext.jwt import JSONWebToken
+from aegisx.ext.jwt import inspect
 
 
 __all__: list[str] = [
@@ -32,9 +33,9 @@ __all__: list[str] = [
     ('HS-32', 'HS256'),
     ('HS-48', 'HS384'),
     ('HS-64', 'HS512'),
-    ('D44', 'ML-DSA-44'),
-    ('D65', 'ML-DSA-65'),
-    ('D87', 'ML-DSA-87'),
+    ('ML-DSA-44', 'ML-DSA-44'),
+    ('ML-DSA-65', 'ML-DSA-65'),
+    ('ML-DSA-87', 'ML-DSA-87'),
 ])
 @pytest.mark.parametrize("payload,cls", [
     (b'Hello world!', str),
@@ -53,12 +54,15 @@ def test_verify_compact(
         .with_algorithm(alg)\
         .with_payload(payload)
     container = builder.build(signer=signer)
+    p = signer.signing_key()
+    if not p.is_symmetric():
+        p = p.as_public()
     if cls != JSONWebToken:
-        payload = verifier.verify(signer.signing_key(), container.compact(), decoder=cls)
+        payload = verifier.verify(p, container.compact(), decoder=cls)
         assert isinstance(payload, cls)
         assert payload == payload
     else:
-        jwt = verifier.verify_jwt(signer.signing_key(), container.compact())
+        jwt = verifier.verify_jwt(p, container.compact())
         assert jwt.jti == payload['jti']
 
 
@@ -78,9 +82,9 @@ def test_verify_compact(
     ('HS-32', 'HS256'),
     ('HS-48', 'HS384'),
     ('HS-64', 'HS512'),
-    ('D44', 'ML-DSA-44'),
-    ('D65', 'ML-DSA-65'),
-    ('D87', 'ML-DSA-87'),
+    ('ML-DSA-44', 'ML-DSA-44'),
+    ('ML-DSA-65', 'ML-DSA-65'),
+    ('ML-DSA-87', 'ML-DSA-87'),
 ])
 @pytest.mark.parametrize("payload,cls", [
     (b'Hello world!', str),
@@ -94,17 +98,19 @@ def test_sign_compact(
     cls: type[Any],
     payload: Any
 ):
-    adapter = pydantic.TypeAdapter(cls)
     token = signer.sign_compact(
         ek=jwks[kid],
         alg=alg,
         payload=payload
     )
     jws = jose.inspect(token)
+    p = jwks[kid]
+    if not p.is_symmetric():
+        p = p.as_public()
     assert jws.payload
-    assert jws.verify(jwks[kid], jws.payload)
+    assert jws.verify(p, jws.payload)
     if cls == JSONWebToken:
-        jwt = adapter.validate_json(jws.decode())
+        jwt = inspect(jws.decode())
         assert jwt.jti == payload['jti']
     else:
         assert payload == jws.decode()

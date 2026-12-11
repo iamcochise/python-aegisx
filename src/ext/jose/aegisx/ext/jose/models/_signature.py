@@ -38,13 +38,13 @@ class Signature(pydantic.BaseModel):
     )
 
     @functools.cached_property
-    def header(self) -> JWSHeader:
+    def header(self) -> JWSProtectedHeader:
         if not self.protected.is_disjoint(self.unprotected):
             raise ValueError(
                 "The JWS Protected Header and the JWS Unprotected Header "
                 "must be disjoint."
             )
-        return JWSHeader.model_validate({
+        return JWSProtectedHeader.model_validate({
             **self.unprotected.model_dump(
                 exclude_defaults=True,
                 exclude_none=True,
@@ -140,7 +140,7 @@ class Signature(pydantic.BaseModel):
 
     def is_jwt(self) -> bool:
         """Return ``True`` if the payload is a JWT."""
-        return str.lower(self.header.typ or '') in {'jwt'}
+        return str.lower(self.header.typ or '') in {'application/jwt'}
 
     def is_signed(self) -> bool:
         """Return ``True`` if the instance is already signed."""

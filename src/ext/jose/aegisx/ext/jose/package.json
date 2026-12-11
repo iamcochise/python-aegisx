@@ -5,8 +5,8 @@
     "author_email": "cochiseruhulessin@gmail.com",
     "url": "https://github.com/iamcochise/python-aegisx",
     "install_requires": [
-      "aegisx.ext.jwa",
-      "aegisx.ext.jwk",
+      "aegisx.ext.jwa>=1.0.0a1",
+      "aegisx.ext.jwk>=1.0.0b1",
       "pydantic>=2"
     ],
     "extras_require": {

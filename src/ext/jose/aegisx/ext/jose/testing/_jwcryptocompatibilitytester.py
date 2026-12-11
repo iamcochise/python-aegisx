@@ -9,6 +9,7 @@ import pydantic
 
 from aegisx.ext.jwk import JSONWebKey
 from aegisx.ext.jwt import JSONWebToken
+from aegisx.ext.jwt import inspect
 
 
 T = TypeVar('T')
@@ -52,4 +53,4 @@ class JWCryptoCompatibilityTester:
         jwt = jwcrypto.jwt.JWT()
         jwt.deserialize(token) # type: ignore
         jwt.validate(ek)
-        return JSONWebToken.model_validate_json(jwt.claims)
+        return inspect(jwt.claims)
