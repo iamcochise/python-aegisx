@@ -89,3 +89,17 @@ def test_keyparser(
     k2 = jwk.JSONWebKey.model_validate(parser.parse(f(k1)) or {})
     assert k2 is not None
     assert k2.thumbprint() == k1.thumbprint()
+
+
+@pytest.mark.parametrize("k1", [
+    jwk.hpke('HPKE-9-KE'), # ML-KEM-768
+    jwk.hpke('HPKE-10-KE'), # ML-KEM-1024
+])
+def test_serialize_to_pem_hpke(k1: jwk.JSONWebKey):
+    assert k1.alg
+    k2 = jwk.JSONWebKey.parse(k1.pem(), alg=str(k1.alg))
+    assert k2.thumbprint() == k1.thumbprint()
+    if not k1.is_symmetric():
+        k3 = k1.as_public()
+        k4 = jwk.JSONWebKey.parse(k3.pem(), alg=str(k3.alg))
+        assert k3.thumbprint() == k4.thumbprint()

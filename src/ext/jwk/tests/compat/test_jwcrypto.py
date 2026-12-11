@@ -23,8 +23,6 @@ from aegisx.ext import jwk
 ])
 def test_parse_key(params: dict[str, Any]):
     k1 = JWK.generate(**params) # type: ignore
-    print(params)
-    print(k1.export())
     k2 = jwk.models.JSONWebKey.model_validate_json(k1.export())
     d1 = k1.export(as_dict=True)
     d2 = k2.model_dump(mode='json', by_alias=True)

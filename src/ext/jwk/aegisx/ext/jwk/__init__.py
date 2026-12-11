@@ -14,7 +14,8 @@ in :mod:`aegisx.ext.jwk`:
     k = jwk.rsa(2048)
 
 The above example generates an RSA key with a 2048-bit length. Other key types may be
-generated using the :func:`ec`, :func:`dilithium` and :func:`symmetric` functions.
+generated using the :func:`ec`, :func:`dilithium`, :func:`mlkem` and :func:`symmetric`
+functions.
 
 In its core a JWK is a mapping claims. The ``kty`` claim is always present, indicating
 the key type (one of ``oct``, ``AKP``, ``EC``, ``OKP`` or ``RSA``). If you already have
@@ -344,7 +345,7 @@ def dilithium(
 ) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
     """Generate an ML-DSA JSON Web Key (JWK).
 
-    :param length: specifies the key size in bits.
+    :param alg: specifies the key type (one of ``ML-DSA-44``, ``ML-DSA-65`` or ``ML-DSA-87``).
     :param builder: Optional factory callable returning a
         :class:`JSONWebKeyBuilder` instance. When ``None``,
         :class:`JSONWebKeyBuilder` is instantiated directly.
@@ -365,6 +366,36 @@ def dilithium(
         sync=sync
     )
 
+
+def hpke(
+    alg: str,
+    builder: Callable[[], JSONWebKeyBuilder] | None = None,
+    kid: str | None = None,
+    max_age: int | None = None,
+    *,
+    sync: bool = True,
+) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
+    """Generate an ML-KEM JSON Web Key (JWK).
+
+    :param p: specifies the parameter set.
+    :param alg: specifies the algorithm to use with the key.
+    :param builder: Optional factory callable returning a
+        :class:`JSONWebKeyBuilder` instance. When ``None``,
+        :class:`JSONWebKeyBuilder` is instantiated directly.
+    :param kid: Optional key identifier (``kid``) to assign to the JWK.
+    :param sync: Whether to build the key synchronously. If ``False``, an
+        awaitable is returned instead.
+    :param max_age: The maximum number of seconds until which the key expires.
+    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
+        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
+    """
+    kb = builder() if builder is not None else JSONWebKeyBuilder()
+    return _generate(
+        builder=kb.hpke(alg),
+        kid=kid,
+        max_age=max_age,
+        sync=sync
+    )
 
 
 def _generate(

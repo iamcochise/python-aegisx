@@ -12,6 +12,10 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PublicKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PublicKey
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM1024PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM1024PublicKey
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey
 from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePublicKey
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
@@ -157,6 +161,22 @@ class KeyParser:
     def _parse_mldsa87_public(self, k: MLDSA87PublicKey):
         return self._parse_mldsa_public(k, alg='ML-DSA-87')
 
+    @parse.register
+    def _parse_mlkem768_private(self, k: MLKEM768PrivateKey):
+        return self._parse_mlkem_private(k)
+
+    @parse.register
+    def _parse_mlkem768_public(self, k: MLKEM768PublicKey):
+        return self._parse_mlkem_public(k)
+
+    @parse.register
+    def _parse_mlkem1024_private(self, k: MLKEM1024PrivateKey):
+        return self._parse_mlkem_private(k)
+
+    @parse.register
+    def _parse_mlkem1024_public(self, k: MLKEM1024PublicKey):
+        return self._parse_mlkem_public(k)
+
     def _parse_mldsa_private(
         self,
         k: MLDSA44PrivateKey | MLDSA65PrivateKey | MLDSA87PrivateKey,
@@ -179,6 +199,27 @@ class KeyParser:
             'alg': alg,
             'pub': Base64(k.public_bytes_raw())
         })
+
+    def _parse_mlkem_private(
+        self,
+        k: MLKEM768PrivateKey | MLKEM1024PrivateKey
+    ) -> dict[str, Any]:
+        return cast(dict[str, Any], {
+            'kty': 'AKP',
+            'priv': Base64(k.private_bytes_raw()),
+            'pub': Base64(k.public_key().public_bytes_raw())
+        })
+
+
+    def _parse_mlkem_public(
+        self,
+        k: MLKEM768PublicKey | MLKEM1024PublicKey
+    ) -> dict[str, Any]:
+        return cast(dict[str, Any], {
+            'kty': 'AKP',
+            'pub': Base64(k.public_bytes_raw())
+        })
+
 
     @parse.register
     def _parse_rsa_public(self, k: RSAPublicKey):

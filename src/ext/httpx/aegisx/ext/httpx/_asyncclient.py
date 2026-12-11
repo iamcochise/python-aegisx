@@ -35,9 +35,6 @@ class AsyncClient(httpx.AsyncClient):
         with self.error_handler(request) as handler:
             while True:
                 response = None
-                if response is not None and stream:
-                    response.close()
-                    response = None
                 try:
                     response = await super().send(
                         request,

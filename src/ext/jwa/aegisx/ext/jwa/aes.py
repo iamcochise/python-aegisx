@@ -24,6 +24,9 @@ class AESWrappingAlgorithm(KeyEncryptionAlgorithm):
         super().__init__(name)
         self._keylen = l
 
+    def keysize(self) -> int | None:
+        return self._keylen
+
     def validate_key(self, k: 'JSONWebKey'):
         super().validate_key(k)
         if k.length != self._keylen:
@@ -52,6 +55,9 @@ class AESEncryptionAlgorithm(ContentEncryptionAlgorithm):
         self._digestmod = digestmod
         self._keylen = l
         self._mode = mode
+
+    def keysize(self) -> int | None:
+        return self._keylen
 
     def validate_key(self, k: 'JSONWebKey'):
         super().validate_key(k)

@@ -12,6 +12,9 @@ class AESKW(KeyEncryptionAlgorithm):
         super().__init__(name)
         self._length = n
 
+    def keysize(self) -> int | None:
+        return self._length
+
     def validate_key(self, k: 'JSONWebKey'):
         super().validate_key(k)
         if k.length != self._length:

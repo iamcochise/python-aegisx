@@ -46,7 +46,7 @@ def test_generate_ec_sync(crv: str):
 async def test_generate_ec(crv: str):
     k = await jwk.ec(crv=crv, sync=False)
     assert isinstance(k, JSONWebKey)
-    assert k.is_elliptic_curve()
+    assert str(k.crv) == crv
 
 
 def test_generate_symmetric_sync_enc():

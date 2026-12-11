@@ -92,6 +92,7 @@ from .ec import ES
 from .ecdh import ECDH
 from .ed import EdwardsCurveDSA
 from .hmac import HS
+from .mlkem import MLKEM
 from .pbes import PBES
 from .rsa import PS
 from .rsa import RS
@@ -152,9 +153,9 @@ __all__: list[str] = [
 ]
 
 #HS1             = HS('HS1', digestalg='sha1')
-HS256           = HS('HS256', digestalg='sha256')
-HS384           = HS('HS384', digestalg='sha384')
-HS512           = HS('HS512', digestalg='sha512')
+HS256           = HS('HS256', digestmod='sha256')
+HS384           = HS('HS384', digestmod='sha384')
+HS512           = HS('HS512', digestmod='sha512')
 #RS1             = RS('RS1', digestalg='sha1')
 RS256           = RS('RS256', digestalg='sha256')
 RS384           = RS('RS384', digestalg='sha384')
@@ -181,10 +182,6 @@ MLDSA87         = MLDSA('ML-DSA-87')
 A128KW              = AESKW('A128KW', 16)
 A192KW              = AESKW('A192KW', 24)
 A256KW              = AESKW('A256KW', 32)
-ECDH_ES             = ECDH('ECDH-ES')
-ECDH_ES_A128KW      = ECDH('ECDH-ES+A128KW', wrap=A128KW)
-ECDH_ES_A192KW      = ECDH('ECDH-ES+A192KW', wrap=A192KW)
-ECDH_ES_A256KW      = ECDH('ECDH-ES+A256KW', wrap=A256KW)
 A128GCMKW           = AESWrappingAlgorithm('A128GCMKW', l=16)
 A192GCMKW           = AESWrappingAlgorithm('A192GCMKW', l=24)
 A256GCMKW           = AESWrappingAlgorithm('A256GCMKW', l=32)
@@ -197,10 +194,20 @@ PBES2_HS256_A128KW  = PBES('PBES2-HS256+A128KW', 'sha256', 'A128KW')
 PBES2_HS384_A192KW  = PBES('PBES2-HS384+A192KW', 'sha384', 'A192KW')
 PBES2_HS512_A256KW  = PBES('PBES2-HS512+A256KW', 'sha512', 'A256KW')
 
+# Key agreement algorithms
+ECDH_ES              = ECDH('ECDH-ES')
+ECDH_ES_A128KW       = ECDH('ECDH-ES+A128KW', wrap=A128KW)
+ECDH_ES_A192KW       = ECDH('ECDH-ES+A192KW', wrap=A192KW)
+ECDH_ES_A256KW       = ECDH('ECDH-ES+A256KW', wrap=A256KW)
+ML_KEM_768           = MLKEM('ML-KEM-768', 768)
+ML_KEM_768_A192KW    = MLKEM('ML-KEM-768+A192KW', 768, enc=A192KW)
+ML_KEM_1024          = MLKEM('ML-KEM-1024', 1024)
+ML_KEM_1024_A256KW   = MLKEM('ML-KEM-1024+A256KW', 768, enc=A256KW)
+
 # Content encryption algorithms
 A128GCM         = AESEncryptionAlgorithm('A128GCM', l=16, mode='GCM')
 A192GCM         = AESEncryptionAlgorithm('A192GCM', l=24, mode='GCM')
 A256GCM         = AESEncryptionAlgorithm('A256GCM', l=32, mode='GCM')
-A128CBC_HS256   = AESEncryptionAlgorithm('A128CBC+HS256', l=16, mode='CBC', digestmod='sha256')
-A192CBC_HS384   = AESEncryptionAlgorithm('A192CBC+HS384', l=24, mode='CBC', digestmod='sha384')
-A256CBC_HS512   = AESEncryptionAlgorithm('A256CBC+HS512', l=32, mode='CBC', digestmod='sha512')
+A128CBC_HS256   = AESEncryptionAlgorithm('A128CBC-HS256', l=16, mode='CBC', digestmod='sha256')
+A192CBC_HS384   = AESEncryptionAlgorithm('A192CBC-HS384', l=24, mode='CBC', digestmod='sha384')
+A256CBC_HS512   = AESEncryptionAlgorithm('A256CBC-HS512', l=32, mode='CBC', digestmod='sha512')

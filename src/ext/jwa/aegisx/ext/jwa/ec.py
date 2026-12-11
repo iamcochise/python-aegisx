@@ -7,15 +7,14 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives import hashes
 
-from aegisx.bases import SigningAlgorithmMixin
 from aegisx.types import EllipticCurve
 from aegisx.core.crypto.utils import normalize_ec_signature
-from .bases import JSONWebAlgorithm
+from .bases import SigningAlgorithm
 if TYPE_CHECKING:
     from aegisx.ext.jwk import JSONWebKey
 
 
-class ES(SigningAlgorithmMixin, JSONWebAlgorithm):
+class ES(SigningAlgorithm):
     __algorithms__ = set()
     __key_types__ = {'EC'}
     __key_ops__ = {'sign', 'verify'}

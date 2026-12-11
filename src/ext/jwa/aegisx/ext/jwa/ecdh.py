@@ -1,7 +1,8 @@
-from .wrapping import KeyEncryptionAlgorithm
+
+from .bases import KeyAgreementAlgorithm
 
 
-class ECDH(KeyEncryptionAlgorithm):
+class ECDH(KeyAgreementAlgorithm):
     __key_types__ = {'EC', 'OKP'}
     __algorithms__ = {
         'ECDH-ES',
@@ -10,6 +11,8 @@ class ECDH(KeyEncryptionAlgorithm):
         'ECDH-ES+A256KW',
     }
 
-    def __init__(self, name: str, wrap: KeyEncryptionAlgorithm | None = None):
-        super().__init__(name)
-        self._wrap = wrap
+    def can_encrypt(self):
+        return self._wrap is None
+
+    def can_wrap(self) -> bool:
+        return self._wrap is not None

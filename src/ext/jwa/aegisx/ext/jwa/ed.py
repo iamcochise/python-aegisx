@@ -1,17 +1,11 @@
 from typing import Any, Literal
 
-from aegisx.bases import SigningAlgorithmMixin
-
-from .bases import JSONWebAlgorithm
+from .bases import SigningAlgorithm
 
 
-class EdwardsCurveDSA(JSONWebAlgorithm, SigningAlgorithmMixin):
+class EdwardsCurveDSA(SigningAlgorithm):
     __algorithms__ = set()
     __key_types__ = {'OKP'}
-    __private_key_ops__ = {'sign'}
-    __public_key_ops__ = {'verify'}
-    __key_ops__ = __private_key_ops__ | __public_key_ops__
-    __usage__ = 'sig'
     __curves__: set[str] = {'Ed448','Ed25519','Sr25519'}
 
     def __init__(

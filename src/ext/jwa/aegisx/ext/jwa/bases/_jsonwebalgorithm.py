@@ -1,8 +1,11 @@
 from typing import Any
 from typing import ClassVar
 from typing import Literal
+from typing import Union
 from typing import TYPE_CHECKING
 
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric.padding import AsymmetricPadding
 from pydantic_core import CoreSchema
 from pydantic_core import core_schema
 from pydantic.json_schema import JsonSchemaValue
@@ -35,8 +38,13 @@ class JSONWebAlgorithm(Algorithm):
     __key_types__: ClassVar[set[str]]
     __key_ops__: ClassVar[set[str]]
     __private_key_ops__: ClassVar[set[str]]
+    __public_key_ops__: ClassVar[set[str]]
     __usage__: ClassVar[str]
     name: str
+
+    @property
+    def enc(self):
+        return self.get_cek_algorithm()
 
     @staticmethod
     def get(name: str):
@@ -78,12 +86,34 @@ class JSONWebAlgorithm(Algorithm):
         self.name = name
         assert hasattr(self, '__algorithms__')
         assert hasattr(self, '__key_types__')
-        assert hasattr(self, '__key_ops__')
         assert hasattr(self, '__usage__')
         register(self)
 
+    def allows_op(self, op: str):
+        """Return ``True`` if the algorithm allows the specified operation `op`."""
+        return op in self.get_key_ops()
+
     def can_sign(self) -> bool:
         return self.__usage__ == 'sig'
+
+    def can_use(self, kty: str) -> bool:
+        """Return ``True`` if the algorithm can be used with the given key type."""
+        return kty in self.__key_types__
+
+    def get_cek_algorithm(self) -> Union['JSONWebAlgorithm', None]: # pragma: no cover
+        return None
+
+    def get_key_ops(self):
+        return self.get_private_key_ops() | self.get_public_key_ops()
+
+    def get_private_key_ops(self):
+        return self.__private_key_ops__
+
+    def get_public_key_ops(self):
+        return self.__public_key_ops__
+
+    def hasher(self) -> hashes.Hash:
+        raise NotImplementedError
 
     def is_compatible(self, k: 'JSONWebKey'):
         """Return ``True`` if the :class:`JSONWebAlgorithm` is technically compatible
@@ -94,13 +124,26 @@ class JSONWebAlgorithm(Algorithm):
             (k.alg and str(k.alg) in self.__algorithms__) or True
         ])
 
+    def is_key_agreement(self) -> bool:
+        return False
+
+    def keysize(self) -> int | None:
+        raise NotImplementedError(f'Algorithm {self} does not implement constrained key sizes.')
+
+    def padding(self) -> AsymmetricPadding: # pragma: no cover
+        raise NotImplementedError
+
     def update_key(self, k: 'JSONWebKey'):
         self.validate_key(k)
         k.root.use = self.__usage__ # type: ignore
-        if k.is_private() and not k.is_symmetric():
-            k.root.key_ops = self.__private_key_ops__ # type: ignore
+        if not k.is_symmetric():
+            match k.is_private():
+                case True:
+                    k.root.key_ops = self.get_private_key_ops() # type: ignore
+                case False:
+                    k.root.key_ops = self.get_public_key_ops() # type: ignore
         elif k.is_symmetric():
-            k.root.key_ops = self.__key_ops__ # type: ignore
+            k.root.key_ops = self.get_key_ops() # type: ignore
 
     def validate_key(self, k: 'JSONWebKey'):
         """Validates that the claims specified on the key are compatible with this
@@ -111,7 +154,7 @@ class JSONWebAlgorithm(Algorithm):
     def validate_op(self, k: 'JSONWebKey', op: KeyOperationType | None = None):
         if k.kty not in self.__key_types__:
             raise ValueError(f'Algorithm {self} does not support keys of type {k.kty}')
-        if op is not None and op not in self.__key_ops__:
+        if op is not None and not self.allows_op(op):
             raise ValueError(f'Algorithm {self} does not allow the "{op}" operation.')
         if k.use and k.use not in self.__usage__:
             raise ValueError(f'Algorithm {self} does not allow "{k.use}" use.')

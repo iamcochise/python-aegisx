@@ -7,8 +7,14 @@
     "install_requires": [
       "aegisx",
       "aegisx.ext.jwa",
-      "cryptography"
+      "cryptography",
+      "pycryptodome>=4.7.0"
     ],
+    "extras_require": {
+      "develop": [
+        "aegisx.ext.jwk"
+      ]
+    },
     "classifiers": [
        "Development Status :: 3 - Alpha",
        "Environment :: Web Environment",

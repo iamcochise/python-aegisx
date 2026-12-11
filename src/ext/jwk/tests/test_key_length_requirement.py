@@ -31,12 +31,12 @@ from aegisx.ext import jwk
     ('A192GCM', 25, jwk.symmetric, {'use': 'enc'}),
     ('A256GCM', 31, jwk.symmetric, {'use': 'enc'}),
     ('A256GCM', 33, jwk.symmetric, {'use': 'enc'}),
-    ('A128CBC+HS256', 15, jwk.symmetric, {'use': 'enc'}),
-    ('A128CBC+HS256', 17, jwk.symmetric, {'use': 'enc'}),
-    ('A192CBC+HS384', 23, jwk.symmetric, {'use': 'enc'}),
-    ('A192CBC+HS384', 25, jwk.symmetric, {'use': 'enc'}),
-    ('A256CBC+HS512', 31, jwk.symmetric, {'use': 'enc'}),
-    ('A256CBC+HS512', 33, jwk.symmetric, {'use': 'enc'}),
+    ('A128CBC-HS256', 15, jwk.symmetric, {'use': 'enc'}),
+    ('A128CBC-HS256', 17, jwk.symmetric, {'use': 'enc'}),
+    ('A192CBC-HS384', 23, jwk.symmetric, {'use': 'enc'}),
+    ('A192CBC-HS384', 25, jwk.symmetric, {'use': 'enc'}),
+    ('A256CBC-HS512', 31, jwk.symmetric, {'use': 'enc'}),
+    ('A256CBC-HS512', 33, jwk.symmetric, {'use': 'enc'}),
 ])
 def test_key_length_is_enforced_with_algorithm(
     alg: str,
@@ -66,9 +66,9 @@ def test_key_length_is_enforced_with_algorithm(
     ('A128GCM', 16, jwk.symmetric, {'use': 'enc'}),
     ('A192GCM', 24, jwk.symmetric, {'use': 'enc'}),
     ('A256GCM', 32, jwk.symmetric, {'use': 'enc'}),
-    ('A128CBC+HS256', 16, jwk.symmetric, {'use': 'enc'}),
-    ('A192CBC+HS384', 24, jwk.symmetric, {'use': 'enc'}),
-    ('A256CBC+HS512', 32, jwk.symmetric, {'use': 'enc'}),
+    ('A128CBC-HS256', 16, jwk.symmetric, {'use': 'enc'}),
+    ('A192CBC-HS384', 24, jwk.symmetric, {'use': 'enc'}),
+    ('A256CBC-HS512', 32, jwk.symmetric, {'use': 'enc'}),
 ])
 def test_valid_key_length(
     alg: str,

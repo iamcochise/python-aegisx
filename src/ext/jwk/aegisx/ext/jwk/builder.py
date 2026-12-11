@@ -1,6 +1,5 @@
 import asyncio
 import time
-from typing import cast
 from typing import Any
 from typing import Callable
 from typing import ClassVar
@@ -13,6 +12,8 @@ from cryptography.hazmat.primitives.asymmetric.ec import generate_private_key as
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM1024PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey
@@ -24,6 +25,8 @@ from pydantic import TypeAdapter
 
 from aegisx.core.random import RandomGenerator
 from aegisx.types import EllipticCurve
+from aegisx.ext.jwa import JSONWebAlgorithm
+from aegisx.ext.jwa import HPKE
 from aegisx.ext.jwk.types import RSAKeyLength
 from aegisx.ext.jwk.types import KeyUseType
 from aegisx.ext.jwk.types import KeyOperationType
@@ -58,12 +61,12 @@ class JSONWebKeyBuilder:
         match self._kty:
             case 'RSA':
                 k = self._build_rsa()
-            case 'EC':
+            case 'EC' | 'OKP':
                 k = self._build_ec()
             case 'oct':
                 k = self._build_symmetric()
             case 'AKP':
-                k = self._build_dilithium()
+                k = self._build_akp()
             case _:
                 raise NotImplementedError(self._kty)
         if k.kid is None:
@@ -99,6 +102,7 @@ class JSONWebKeyBuilder:
         """Configure the builder to generate an ML-DSA (AKP) key."""
         self._kty = 'AKP'
         self._alg = alg
+        self._use = 'sig'
         return self
 
     def kid(self, kid: str | None):
@@ -116,6 +120,17 @@ class JSONWebKeyBuilder:
         self._kty = 'EC'
         return self.crv(crv)
 
+    def hpke(self, alg: str):
+        """Configure the builder to generate an AKP key for the given algorithm."""
+        hpke = JSONWebAlgorithm.get(alg)
+        assert isinstance(hpke, HPKE)
+        self._alg = alg
+        if hpke.crv:
+            self._crv = EllipticCurve.new(hpke.crv)
+        self._kty = hpke.kty
+        self._use = 'enc'
+        return self
+
     def rsa(self, length: RSAKeyLength):
         """Configure the builder to generate an RSA key of the given bit length."""
         self._kty = 'RSA'
@@ -130,32 +145,14 @@ class JSONWebKeyBuilder:
 
     def use(self, use: KeyUseType | None):
         """Set the intended public key use (``'sig'`` or ``'enc'``)."""
-        self._use = use
+        if self._use is None:
+            self._use = use
         return self
 
     def with_key_ops(self, key_ops: Iterable[KeyOperationType] | None):
         """Set the allowed key operations (``key_ops``)."""
         self._key_ops = set(key_ops or set()) | (self._key_ops or set())
         return self
-
-    def _build_dilithium(self) -> JSONWebKey:
-        self._use = 'sig'
-        alg = cast(Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'], self._alg)
-        match alg:
-            case 'ML-DSA-44':
-                k = MLDSA44PrivateKey.generate()
-            case 'ML-DSA-65':
-                k = MLDSA65PrivateKey.generate()
-            case 'ML-DSA-87':
-                k = MLDSA87PrivateKey.generate()
-            case _:
-                raise NotImplementedError
-        p = k.public_key()
-        return JSONWebKey.model_validate({
-            **self.defaults(),
-            'pub': Base64(p.public_bytes_raw()),
-            'priv': Base64(k.private_bytes_raw())
-        })
 
     def _build_ec(self) -> JSONWebKey:
         if str(self._crv) in {'X448', 'X25519', 'Ed448', 'Ed25519', 'Sr25519'}:
@@ -212,6 +209,28 @@ class JSONWebKeyBuilder:
             'x': Base64(x),
             'd': Base64(d),
             **self.defaults()
+        })
+
+    def _build_akp(self) -> JSONWebKey:
+        assert self._alg is not None
+        match self._alg:
+            case 'ML-DSA-44':
+                k = MLDSA44PrivateKey.generate()
+            case 'ML-DSA-65':
+                k = MLDSA65PrivateKey.generate()
+            case 'ML-DSA-87':
+                k = MLDSA87PrivateKey.generate()
+            case 'HPKE-8-KE' | 'HPKE-9-KE' | 'HPKE-12-KE' | 'HPKE-8' | 'HPKE-9' | 'HPKE-12':
+                k = MLKEM768PrivateKey.generate()
+            case 'HPKE-10-KE' | 'HPKE-13-KE' | 'HPKE-10' | 'HPKE-13':
+                k = MLKEM1024PrivateKey.generate()
+            case _:
+                raise NotImplementedError
+        p = k.public_key()
+        return JSONWebKey.model_validate({
+            **self.defaults(),
+            'pub': Base64(p.public_bytes_raw()),
+            'priv': Base64(k.private_bytes_raw())
         })
 
     def _build_rsa(self) -> JSONWebKey:

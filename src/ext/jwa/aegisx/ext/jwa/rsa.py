@@ -4,8 +4,8 @@ from typing import Literal
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
-from aegisx.bases import SigningAlgorithmMixin
 from .bases import JSONWebAlgorithm
+from .bases import SigningAlgorithm
 from .bases import KeyEncryptionAlgorithm
 
 
@@ -13,9 +13,7 @@ class RSA(JSONWebAlgorithm):
     __key_types__ = {'RSA'}
 
 
-class RSASigningAlgorithm(SigningAlgorithmMixin, RSA):
-    __usage__ = 'sig'
-    __key_ops__ = {'sign', 'verify'}
+class RSASigningAlgorithm(SigningAlgorithm, RSA):
     digestalg: Literal['sha1','sha256','sha384','sha512']
 
     def __init__(self, name: str, *, digestalg: Literal['sha1','sha256','sha384','sha512']):
@@ -46,7 +44,6 @@ class PS(RSASigningAlgorithm):
                 raise NotImplementedError
         return h
 
-    @property
     def padding(self) -> padding.PKCS1v15 | padding.PSS:
         match self.digestalg:
             case 'sha256': a = hashes.SHA256()
@@ -64,7 +61,7 @@ class PS(RSASigningAlgorithm):
 
     def get_args(self) -> list[Any]:
         return [
-            self.padding,
+            self.padding(),
             self.hash_algorithm
         ]
 
@@ -72,7 +69,6 @@ class PS(RSASigningAlgorithm):
 class RS(PS):
     __algorithms__ = {'RS256','RS384','RS512'}
 
-    @property
     def padding(self):
         return padding.PKCS1v15()
 

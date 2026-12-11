@@ -139,3 +139,25 @@ def dilithium(
     max_age: int | None = None,
     sync: Literal[True] = True
 ) -> models.JSONWebKey: ...
+
+
+@overload
+def hpke(
+    alg: str,
+    *,
+    builder: Callable[[], JSONWebKeyBuilder] = ...,
+    kid: str | None = None,
+    max_age: int | None = None,
+    sync: Literal[True] = True,
+) -> models.JSONWebKey: ...
+
+
+@overload
+def hpke(
+    alg: str,
+    *,
+    builder: Callable[[], JSONWebKeyBuilder] = ...,
+    kid: str | None = None,
+    max_age: int | None = None,
+    sync: Literal[False],
+) -> Awaitable[models.JSONWebKey]: ...

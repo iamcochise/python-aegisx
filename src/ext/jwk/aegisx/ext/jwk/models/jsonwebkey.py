@@ -23,6 +23,8 @@ from .edwardscurveprivatekey import EdwardsCurvePrivateKey
 from .edwardscurvepublickey import EdwardsCurvePublicKey
 from .ellipticcurveprivatekey import EllipticCurvePrivateKey
 from .ellipticcurvepublickey import EllipticCurvePublicKey
+from .kyberprivatekey import KyberPrivateKey
+from .kyberpublickey import KyberPublicKey
 from .rsaprivatekey import RSAPrivateKey
 from .rsapublickey import RSAPublicKey
 from .symmetricencryptionkey import SymmetricEncryptionKey
@@ -36,16 +38,18 @@ P = ParamSpec('P')
 class JSONWebKey(
     pydantic.RootModel[
         Union[
-            RSAPublicKey,
             RSAPrivateKey,
-            EllipticCurvePublicKey,
+            RSAPublicKey,
             EllipticCurvePrivateKey,
-            EdwardsCurvePublicKey,
+            EllipticCurvePublicKey,
             EdwardsCurvePrivateKey,
+            EdwardsCurvePublicKey,
             SymmetricSigningKey,
             SymmetricEncryptionKey,
+            DilithiumPrivateKey,
             DilithiumPublicKey,
-            DilithiumPrivateKey
+            KyberPrivateKey,
+            KyberPublicKey,
         ]
     ]
 ):
@@ -173,7 +177,7 @@ class JSONWebKey(
     def can_unwrap(self) -> bool:
         """Return ``True`` if the key is permitted for key unwrapping."""
         return all([
-            (self.alg and self.alg.can_encrypt()) or True,
+            (self.alg and self.alg.can_wrap()) or True,
             self.root.use == 'enc' or self.root.use is None,
             (self.root.key_ops and bool(self.root.key_ops & {'unwrapKey'})) or not self.key_ops
         ])
@@ -211,7 +215,7 @@ class JSONWebKey(
 
     def is_elliptic_curve(self):
         """Return ``True`` if the key type is ``'EC'`` or ``'OKP'``."""
-        return self.root.kty in {'EC', 'OKP'}
+        return self.root.kty == 'EC'
 
     def is_symmetric(self):
         """Return ``True`` if the key type is ``'oct'``."""
@@ -245,7 +249,7 @@ class JSONWebKey(
         kty: Literal['AKP', 'EC', 'OKP', 'RSA', 'oct'] | None = obj.get('kty')
         match kty:
             case 'AKP':
-                adapter = pydantic.TypeAdapter(DilithiumPrivateKey | DilithiumPublicKey)
+                adapter = pydantic.TypeAdapter(DilithiumPrivateKey | DilithiumPublicKey | KyberPrivateKey | KyberPublicKey)
             case 'EC':
                 adapter = pydantic.TypeAdapter(EllipticCurvePrivateKey | EllipticCurvePublicKey)
             case 'OKP':
@@ -262,7 +266,8 @@ class JSONWebKey(
     def parse(
         cls,
         k: bytes | str | dict[str, Any] | Self,
-        parser: KeyParser | None = None
+        parser: KeyParser | None = None,
+        alg: str | None = None
     ) -> Self:
         """Parses the input value `k` to a :class:`JSONWebKey` instance."""
         parser = parser or cls.__parser__
@@ -273,7 +278,7 @@ class JSONWebKey(
         elif isinstance(k, str) and (p := parser.parse(k)) is not None:
             k = p
         if isinstance(k, dict):
-            k = cls.model_validate(k, by_alias=True)
+            k = cls.model_validate({'alg': alg, **k}, by_alias=True)
         assert isinstance(k, cls), repr(k)
         return k
 
@@ -340,4 +345,4 @@ class JSONWebKey(
         return alg
 
     def __repr__(self):
-        return f'JSONWebKey(kty={repr(self.root.kty)}, thumbprint={repr(self.root.thumbprint())})'
+        return f'JSONWebKey(kty={repr(self.root.kty)}, alg={repr(self.alg)}, thumbprint={repr(self.root.thumbprint())})'

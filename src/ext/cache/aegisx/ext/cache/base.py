@@ -16,37 +16,40 @@ from typing import TypeVar
 import pydantic
 
 from aegisx.protocols import ICache
+from aegisx.protocols import IEncrypterDecrypter
 from aegisx.types import EncryptionResult
 
 
 T = TypeVar('T')
 
-LOGGER = logging.Logger = logging.getLogger(__name__)
+LOGGER: logging.Logger = logging.getLogger(__name__)
+
 
 class BaseCache(ICache):
     __module__: str = 'aegisx.ext.cache'
-    dek: IDataEncryption[EncryptionResult]
+    encrypter: IEncrypterDecrypter | None
 
     def __init__(
         self,
         digestmod: Literal['sha256'] | None = None,
         prefix: str | None = None,
-        dek: IDataEncryption[EncryptionResult] = NullDataEncryption()
+        encrypter: IEncrypterDecrypter | None = None,
+        logger: logging.Logger | None = None
     ):
-        self.dek = dek
+        self.encrypter = encrypter
         self.digestmod = digestmod
         self.prefix = prefix
-        self.logger = LOGGER
+        self.logger = LOGGER or logger
 
-    def hash(self, value: str, algorithm: str | None = None) -> str:
+    def hash(self, key: str, algorithm: str | None = None) -> str:
         if self.prefix:
-            value = f'{self.prefix}:{value}'
-        algorithm = algorithm or self.keyalg
+            key = f'{self.prefix}:{key}'
+        algorithm = algorithm or self.digestmod
         if algorithm is not None:
             h = hashlib.new(algorithm)
-            h.update(str.encode(value))
-            value = h.hexdigest()
-        return value
+            h.update(str.encode(key))
+            key = h.hexdigest()
+        return key
 
     async def serialize(
         self,
@@ -56,7 +59,7 @@ class BaseCache(ICache):
     ) -> bytes:
         adapter = pydantic.TypeAdapter[T | EncryptionResult](encoder)
         if encrypt:
-            value = await self.dek.encrypt(value, encoder)
+            value = await self.encrypt(value, encoder)
         return adapter.dump_json(value)
 
     async def deserialize(self, value: bytes , decoder: type[T], mode: str) -> T:
@@ -69,7 +72,7 @@ class BaseCache(ICache):
             case _:
                 raise NotImplementedError(mode)
         if isinstance(result, EncryptionResult):
-            result = await self.dek.decrypt(result, decoder)
+            result = await self.decrypt(result, decoder)
         return result
 
     async def get(

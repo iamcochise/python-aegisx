@@ -25,9 +25,9 @@ from aegisx.ext.jwk import ForbiddenKeyUse
     ('BS384',              True,  False, False, False, True,  True, 'sig'),
     ('BS512',              True,  False, False, False, True,  True, 'sig'),
     ('ES256K',             True,  False, False, False, True,  True, 'sig'),
-    ('Ed25519',            True,  False, False, False, True,  True, 'sig'),
-    ('Sr25519',            True,  False, False, False, True,  True, 'sig'),
-    ('Ed448',              True,  False, False, False, True,  True, 'sig'),
+    ('Ed25519',            True,  False, False, False, False, True, 'sig'),
+    ('Sr25519',            True,  False, False, False, False, True, 'sig'),
+    ('Ed448',              True,  False, False, False, False, True, 'sig'),
     ('ML-DSA-44',          True,  False, False, False, False, True, 'sig'),
     ('ML-DSA-65',          True,  False, False, False, False, True, 'sig'),
     ('ML-DSA-87',          True,  False, False, False, False, True, 'sig'),
@@ -42,10 +42,22 @@ from aegisx.ext.jwk import ForbiddenKeyUse
     ('RSA-OAEP',           False, False, True,  False, False, True, 'enc'),
     ('RSA-OAEP-256',       False, False, True,  False, False, True, 'enc'),
     ('RSA-OAEP-384',       False, False, True,  False, False, True, 'enc'),
-    ('ECDH-ES',            False, False, True,  False, True,  True, 'enc'),
+    ('ECDH-ES',            False, True,  False, False, True,  True, 'enc'),
     ('ECDH-ES+A128KW',     False, False, True,  False, True,  True, 'enc'),
     ('ECDH-ES+A192KW',     False, False, True,  False, True,  True, 'enc'),
     ('ECDH-ES+A256KW',     False, False, True,  False, True,  True, 'enc'),
+    ('HPKE-0',             False, True,  False, False, True,  True, 'enc'),
+    ('HPKE-1',             False, True,  False, False, True,  True, 'enc'),
+    ('HPKE-2',             False, True,  False, False, True,  True, 'enc'),
+    ('HPKE-3',             False, True,  False, False, False, True, 'enc'),
+    ('HPKE-9',             False, True,  False, False, False, True, 'enc'),
+    ('HPKE-10',            False, True,  False, False, False, True, 'enc'),
+    ('HPKE-12',            False, True,  False, False, False, True, 'enc'),
+    ('HPKE-13',            False, True,  False, False, False, True, 'enc'),
+    ('HPKE-9-KE',          False, False, True,  False, False, True, 'enc'),
+    ('HPKE-10-KE',         False, False, True,  False, False, True, 'enc'),
+    ('HPKE-12-KE',         False, False, True,  False, False, True, 'enc'),
+    ('HPKE-13-KE',         False, False, True,  False, False, True, 'enc'),
     ('PBES2-HS256+A128KW', False, False, True,  True,  False, True, 'enc'),
     ('PBES2-HS384+A192KW', False, False, True,  True,  False, True, 'enc'),
     ('PBES2-HS512+A256KW', False, False, True,  True,  False, True, 'enc'),
@@ -71,7 +83,7 @@ class TestKeyConstraints:
         k = jwks[alg]
         assert str(k.alg) == alg
         assert k.can_sign() == sign
-        assert k.can_encrypt() == encrypt
+        assert k.can_decrypt() == encrypt
         assert k.can_unwrap() == unwrap
         assert k.is_symmetric() == symmetric
         assert k.is_elliptic_curve() == elliptic
@@ -85,6 +97,7 @@ class TestKeyConstraints:
             if sign:
                 assert p.can_sign() != sign
             if encrypt:
+                assert p.can_encrypt()
                 assert not p.can_decrypt()
             if unwrap:
                 assert not p.can_unwrap()
