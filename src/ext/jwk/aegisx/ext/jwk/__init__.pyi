@@ -1,3 +1,4 @@
+from typing import Any
 from typing import Awaitable
 from typing import Callable
 from typing import Iterable
@@ -8,6 +9,7 @@ from . import models
 from .builder import JSONWebKeyBuilder
 from .models import JSONWebKey
 from .models import JSONWebKeySet
+from .parser import KeyParser
 from .types import ForbiddenKeyOperation
 from .types import ForbiddenKeyUse
 from .types import RSAKeyLength
@@ -21,6 +23,7 @@ __all__: list[str] = [
     'JSONWebKeySet',
     'JSONWebKeyBuilder',
     'JSONWebKeySigner',
+    'KeyParser',
     'dilithium',
     'ec',
     'models',
@@ -28,6 +31,10 @@ __all__: list[str] = [
     'symmetric',
     'types'
 ]
+
+
+def parse(k: bytes | str | dict[str, Any], parser: KeyParser | None = None) -> JSONWebKey:
+    ...
 
 
 @overload

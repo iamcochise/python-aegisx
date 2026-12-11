@@ -200,6 +200,7 @@ __all__: list[str] = [
     'JSONWebKeySet',
     'JSONWebKeyBuilder',
     'JSONWebKeySigner',
+    'KeyParser',
     'dilithium',
     'ec',
     'parse',
