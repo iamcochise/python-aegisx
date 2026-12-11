@@ -84,6 +84,10 @@ represents a specific implementation of a certain cryptographic category. For ex
 the RSA signing algorithms are implemented as the subclasses :class:`PS` and :class:`RS`,
 representing PSS and PKCS #1 v1.5 signature algorithms respectively.
 """
+from cryptography.hazmat.primitives.hpke import AEAD
+from cryptography.hazmat.primitives.hpke import KEM
+from cryptography.hazmat.primitives.hpke import KDF
+
 from .aes import AESWrappingAlgorithm
 from .aes import AESEncryptionAlgorithm
 from .bases import JSONWebAlgorithm
@@ -92,7 +96,7 @@ from .ec import ES
 from .ecdh import ECDH
 from .ed import EdwardsCurveDSA
 from .hmac import HS
-from .mlkem import MLKEM
+from .hpke import HPKE
 from .pbes import PBES
 from .rsa import PS
 from .rsa import RS
@@ -199,10 +203,7 @@ ECDH_ES              = ECDH('ECDH-ES')
 ECDH_ES_A128KW       = ECDH('ECDH-ES+A128KW', wrap=A128KW)
 ECDH_ES_A192KW       = ECDH('ECDH-ES+A192KW', wrap=A192KW)
 ECDH_ES_A256KW       = ECDH('ECDH-ES+A256KW', wrap=A256KW)
-ML_KEM_768           = MLKEM('ML-KEM-768', 768)
-ML_KEM_768_A192KW    = MLKEM('ML-KEM-768+A192KW', 768, enc=A192KW)
-ML_KEM_1024          = MLKEM('ML-KEM-1024', 1024)
-ML_KEM_1024_A256KW   = MLKEM('ML-KEM-1024+A256KW', 768, enc=A256KW)
+
 
 # Content encryption algorithms
 A128GCM         = AESEncryptionAlgorithm('A128GCM', l=16, mode='GCM')
@@ -211,3 +212,29 @@ A256GCM         = AESEncryptionAlgorithm('A256GCM', l=32, mode='GCM')
 A128CBC_HS256   = AESEncryptionAlgorithm('A128CBC-HS256', l=16, mode='CBC', digestmod='sha256')
 A192CBC_HS384   = AESEncryptionAlgorithm('A192CBC-HS384', l=24, mode='CBC', digestmod='sha384')
 A256CBC_HS512   = AESEncryptionAlgorithm('A256CBC-HS512', l=32, mode='CBC', digestmod='sha512')
+
+# HPKE algorithms. HPKE-8, HPKE-9, HPKE-10, HPKE-12 and HPKE-13 are not included
+# because cryptography does not support the aad parameter.
+HPKE0       = HPKE('HPKE-0', KEM.P256, KDF.HKDF_SHA256, AEAD.AES_128_GCM, True)
+HPKE1       = HPKE('HPKE-1', KEM.P384, KDF.HKDF_SHA384, AEAD.AES_256_GCM, True)
+HPKE2       = HPKE('HPKE-2', KEM.P521, KDF.HKDF_SHA512, AEAD.AES_256_GCM, True)
+HPKE3       = HPKE('HPKE-3', KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM, True)
+HPKE4       = HPKE('HPKE-4', KEM.X25519, KDF.HKDF_SHA256, AEAD.CHACHA20_POLY1305, True)
+HPKE7       = HPKE('HPKE-7', KEM.P256, KDF.HKDF_SHA256, AEAD.AES_256_GCM, True)
+HPKE8       = HPKE('HPKE-8', ..., KDF.SHAKE256, AEAD.AES_256_GCM, True)
+HPKE9       = HPKE('HPKE-9', KEM.MLKEM768_X25519, KDF.SHAKE256, AEAD.AES_256_GCM, True)
+HPKE10      = HPKE('HPKE-10', KEM.MLKEM1024_P384, KDF.SHAKE256, AEAD.AES_256_GCM, True)
+HPKE12      = HPKE('HPKE-12', KEM.MLKEM768, KDF.SHAKE256, AEAD.AES_256_GCM, True)
+HPKE13      = HPKE('HPKE-13', KEM.MLKEM1024, KDF.SHAKE256, AEAD.AES_256_GCM, True)
+
+# These are currently supported.
+HPKE0_KE    = HPKE('HPKE-0-KE', KEM.P256, KDF.HKDF_SHA256, AEAD.AES_128_GCM, False)
+HPKE1_KE    = HPKE('HPKE-1-KE', KEM.P384, KDF.HKDF_SHA384, AEAD.AES_256_GCM, False)
+HPKE2_KE    = HPKE('HPKE-2-KE', KEM.P521, KDF.HKDF_SHA512, AEAD.AES_256_GCM, False)
+HPKE3_KE    = HPKE('HPKE-3-KE', KEM.X25519, KDF.HKDF_SHA256, AEAD.AES_128_GCM, False)
+HPKE7_KE    = HPKE('HPKE-7-KE', KEM.P256, KDF.HKDF_SHA256, AEAD.AES_256_GCM, False)
+HPKE8_KE    = HPKE('HPKE-8-KE', ..., KDF.SHAKE256, AEAD.AES_256_GCM, False)
+HPKE9_KE    = HPKE('HPKE-9-KE', KEM.MLKEM768_X25519, KDF.SHAKE256, AEAD.AES_256_GCM, False)
+HPKE10_KE   = HPKE('HPKE-10-KE', KEM.MLKEM1024_P384, KDF.SHAKE256, AEAD.AES_256_GCM, False)
+HPKE12_KE   = HPKE('HPKE-12-KE', KEM.MLKEM768, KDF.SHAKE256, AEAD.AES_256_GCM, False)
+HPKE13_KE   = HPKE('HPKE-13-KE', KEM.MLKEM1024, KDF.SHAKE256, AEAD.AES_256_GCM, False)
