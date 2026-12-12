@@ -2,8 +2,8 @@ from typing import Any
 from typing import TypeVar
 
 import pydantic
-import pytest
 from authlib import jose
+from libcanonical.utils.encoding import b64encode_json
 
 from aegisx.ext.jwk import JSONWebKey
 from aegisx.ext.jwt import inspect
@@ -27,13 +27,12 @@ class AuthlibCompatibilityTester:
         alg: str,
         payload: bytes | dict[str, Any],
         protected: dict[str, Any] | None = None,
-        unprotected: dict[str, Any] | None = None
     ) -> bytes:
-        if not isinstance(payload, dict):
-            # PyJWT only supports dictionary payloads.
-            pytest.skip()
-        return jose.jwt.encode( # type: ignore
-            {**(unprotected or {}), **(protected or {}), 'alg': alg},
+        if isinstance(payload, dict):
+            payload = b64encode_json(payload)
+        jws = jose.JsonWebSignature(algorithms=[alg])
+        return jws.serialize_compact( # type: ignore
+            {**(protected or {}), 'alg': alg},
             payload,
             jose.JsonWebKey.import_key(ek.dump())
         )

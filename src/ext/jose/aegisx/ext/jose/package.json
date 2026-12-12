@@ -14,6 +14,7 @@
       "develop": [
         "authlib",
         "jwcrypto",
+        "joserfc",
         "pyjwt",
         "pytest",
         "pytest_asyncio",
