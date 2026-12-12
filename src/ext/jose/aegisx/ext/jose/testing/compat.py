@@ -1,6 +1,5 @@
 from typing import Any
 
-import pydantic
 import pytest
 
 from aegisx.ext import jose
@@ -49,6 +48,8 @@ def test_verify_compact(
     cls: type[Any],
     payload: Any
 ):
+    if not verifier.supports_alg(alg):
+        pytest.skip()
     signer = JSONWebKeySigner(jwks[kid])
     builder = jose.SignatureBuilder()\
         .with_algorithm(alg)\
@@ -58,11 +59,11 @@ def test_verify_compact(
     if not p.is_symmetric():
         p = p.as_public()
     if cls != JSONWebToken:
-        payload = verifier.verify(p, container.compact(), decoder=cls)
+        payload = verifier.verify(p, alg, container.compact(), decoder=cls)
         assert isinstance(payload, cls)
         assert payload == payload
     else:
-        jwt = verifier.verify_jwt(p, container.compact())
+        jwt = verifier.verify_jwt(p, alg, container.compact())
         assert jwt.jti == payload['jti']
 
 
@@ -98,6 +99,8 @@ def test_sign_compact(
     cls: type[Any],
     payload: Any
 ):
+    if not signer.supports_alg(alg):
+        pytest.skip()
     token = signer.sign_compact(
         ek=jwks[kid],
         alg=alg,

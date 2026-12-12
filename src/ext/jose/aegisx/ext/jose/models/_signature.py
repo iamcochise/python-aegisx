@@ -1,7 +1,7 @@
 import functools
 from typing import Any
 from typing import ClassVar
-from typing import cast
+from typing import Self
 
 import pydantic
 from libcanonical.types import Base64
@@ -37,6 +37,14 @@ class Signature(pydantic.BaseModel):
         default_factory=Base64
     )
 
+    _raw_payload: bytes | None = pydantic.PrivateAttr(
+        default=None
+    )
+
+    _raw_protected: bytes | None = pydantic.PrivateAttr(
+        default=None
+    )
+
     @functools.cached_property
     def header(self) -> JWSProtectedHeader:
         if not self.protected.is_disjoint(self.unprotected):
@@ -57,35 +65,28 @@ class Signature(pydantic.BaseModel):
             ),
         })
 
-    @pydantic.field_validator('protected', mode='before')
-    def decode_protected(cls, v: bytes | str | dict[str, Any]) -> dict[str, Any]:
-        if not v:
-            raise ValueError('The "protected" member can not be empty.')
+    @pydantic.model_validator(mode='wrap')
+    @classmethod
+    def decode(
+        cls,
+        v: bytes | str | dict[str, Any],
+        handler: pydantic.ModelWrapValidatorHandler[Self]
+    ) -> Self:
+        raw_payload = None
+        raw_protected = None
+        assert not isinstance(v, str)
         if isinstance(v, bytes):
-            # TODO: This can be a JSON-object OR a compact encoding,
-            # but utf-8 should work in both cases.
-            v = bytes.decode(v, encoding='utf-8')
-        if isinstance(v, str):
-            # v is a base64-encoded JSON object
-            v = cast(dict[str, Any], b64decode_json(v)) # Let other validators handle list error
-        return v
-
-    @pydantic.model_validator(mode='before')
-    def decode(cls, v: bytes | str | dict[str, Any]) -> dict[str, Any]:
-        if isinstance(v, bytes):
-            # TODO: This can be a JSON-object OR a compact encoding,
-            # but utf-8 should work in both cases.
-            v = bytes.decode(v, encoding='utf-8')
-        if isinstance(v, str):
-            if not (str.count(v, '.') == 2 and str.startswith(v, 'ey')):
+            if not (bytes.count(v, b'.') == 2 and bytes.startswith(v, b'ey')):
                 raise ValueError("Invalid JWS compact serialization.")
-            # Compact encoding, but may fail on non-utf-8 strings.
-            protected, _, signature = str.split(v, '.')
+            raw_protected, raw_payload, signature = bytes.split(v, b'.')
             v = {
-                'protected': protected,
-                'signature': signature
+                'protected': b64decode_json(raw_protected),
+                'signature': Base64.fromb64(signature),
             }
-        return v
+        self = handler(v)
+        self._raw_payload = raw_payload
+        self._raw_protected = raw_protected
+        return self
 
     @pydantic.model_validator(mode='after')
     def validate_parameters(self):
@@ -161,4 +162,4 @@ class Signature(pydantic.BaseModel):
         # BASE64URL(JWS Payload))."
         if self.is_encoded() and encode:
             payload = b64encode(payload)
-        return b'.'.join([self.protected.encode(), payload])
+        return b'.'.join([self._raw_protected or self.protected.encode(), payload])

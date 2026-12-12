@@ -29,11 +29,9 @@ class MultiSignature(pydantic.BaseModel, Container):
     @pydantic.model_validator(mode='before')
     def _decode_token(cls, v: Any) -> Any:
         if isinstance(v, bytes):
-            v = bytes.decode(v)
-        if isinstance(v, str):
-            if not v.count('.') == 2:
+            if not v.count(b'.') == 2:
                 raise ValueError("Invalid JWS compact encoding.")
-            _, payload, _ = str.split(v, '.')
+            _, payload, _ = bytes.split(v, b'.')
             v = {
                 'payload': payload,
                 'signatures': [v]

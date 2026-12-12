@@ -10,7 +10,6 @@ from libcanonical.types import Base64
 from aegisx.protocols import ISigner
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKey
-from aegisx.ext.jwk import JSONWebKeySigner
 from aegisx.ext.jwt import JSONWebToken
 from .models import MultiSignature
 from .models import Signature
@@ -93,28 +92,6 @@ class SignatureBuilder:
         self._serialization = 'general'
         return self
 
-    def using(
-        self,
-        key: JSONWebKey | dict[str, Any] | str,
-        *,
-        alg: str | JSONWebAlgorithm | None = None
-    ):
-        if isinstance(key, dict):
-            key = JSONWebKey.model_validate(key)
-        if isinstance(key, str):
-            key = JSONWebKey.model_validate_json(key)
-        if not key.can_sign():
-            raise ValueError("JSON Web Key (JWK) can not be used for signing.")
-        if (alg := alg or key.alg) is None:
-            raise ValueError("Unable to determine signing algorithm from key.")
-        if isinstance(alg, str):
-            alg = JSONWebAlgorithm.get(alg)
-        alg.validate_key(key)
-        self._algorithm = alg
-        self._using = key
-        self._signer = JSONWebKeySigner(key)
-        return self
-
     def with_algorithm(self, alg: str | JSONWebAlgorithm):
         if isinstance(alg, str):
             alg = JSONWebAlgorithm.get(alg)
@@ -141,24 +118,12 @@ class SignatureBuilder:
         return self
 
     def _validate(self):
-        #if not self._using:
-        #    raise ValueError(
-        #        f"Specify a signing key with {type(self).__name__}.using()"
-        #    )
-        #self._algorithm = self._algorithm or self._using.alg
-        #if self._algorithm is None:
-        #    raise ValueError(
-        #        "No algorithm was specified and it could not be determined by "
-        #        f"the provided key. Use {type(self).__name__}.with_signing_algorithm() "
-        #        "to specify the algorithm or use a different key."
-        #    )
-        #self._algorithm.validate_key(self._using)
         if not self._payload:
             raise ValueError('No payload to sign was specified.')
         if isinstance(self._payload, JSONWebToken):
             if self._media_type is None:
-                self._media_type = JOSEMediaType('application/jwt')
-            self._payload = self._payload.dumps()
+                self._media_type = JOSEMediaType(self._payload.__typ__ or 'application/jwt')
+            self._payload = str.encode(self._payload.dumps(), 'utf-8')
         else:
             if self._media_type is None:
                 self._media_type = JOSEMediaType('application/octet-stream')
@@ -169,6 +134,6 @@ class SignatureBuilder:
 
         # Figure out the JOSE object type.
         if self._media_type.find('jwt') == -1:
-            self._jose_type = JOSEMediaType('JOSE')
+            self._jose_type = JOSEMediaType('application/jose')
             if self._serialization != 'compact':
-                self._jose_type = JOSEMediaType('JOSE+JSON')
+                self._jose_type = JOSEMediaType('application/jose+json')

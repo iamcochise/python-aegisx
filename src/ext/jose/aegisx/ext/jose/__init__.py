@@ -23,5 +23,7 @@ def inspect(
     obj: bytes | str | dict[str, Any]
 ) -> MultiSignature:
     """Inspects a JOSE object."""
+    if isinstance(obj, str):
+        obj = str.encode(obj, 'utf-8')
     adapter = pydantic.TypeAdapter(MultiSignature)
     return adapter.validate_python(obj, by_alias=True)

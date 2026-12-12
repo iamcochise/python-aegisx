@@ -16,7 +16,6 @@ def test_initialize_empty():
 
 
 @pytest.mark.parametrize("v", [ # type: ignore
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30',
     b'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30'
 ])
 def test_initialize_from_compact(v: bytes | str):
@@ -28,14 +27,14 @@ def test_initialize_from_compact(v: bytes | str):
 
 def test_initialize_empty_protected():
     sig = Signature.model_validate({
-        'protected': b64encode(b'{"alg":"RS256"}', encoder=str),
+        'protected': {"alg":"RS256"},
     })
     assert str(sig.alg) == 'RS256'
 
 
 def test_b64_false_is_not_encoded():
     sig = Signature.model_validate({
-        'protected': b64encode(b'{"alg":"RS256","b64": false, "crit": ["b64"]}', encoder=str),
+        'protected': {"alg":"RS256","b64": False, "crit": ["b64"]},
     })
     assert str(sig.alg) == 'RS256'
     assert not sig.is_encoded()

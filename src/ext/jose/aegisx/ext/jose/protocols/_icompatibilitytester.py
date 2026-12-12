@@ -10,6 +10,8 @@ T = TypeVar('T')
 
 class ICompatibilityTester:
 
+    def supports_alg(self, alg: str) -> bool: ...
+
     def sign_compact(
         self,
         ek: JSONWebKey,
@@ -17,12 +19,13 @@ class ICompatibilityTester:
         payload: bytes,
         protected: dict[str, Any] | None = None,
         unprotected: dict[str, Any] | None = None
-    ) -> str:
+    ) -> bytes:
         ...
 
     def verify(
         self,
         k: JSONWebKey,
+        alg: str,
         token: str,
         decoder: type[T] = str
     ) -> T:
@@ -31,6 +34,7 @@ class ICompatibilityTester:
     def verify_jwt(
         self,
         k: JSONWebKey,
+        alg: str,
         token: str,
     ) -> JSONWebToken:
         ...

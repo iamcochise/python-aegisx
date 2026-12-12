@@ -72,7 +72,8 @@ class JOSEHeader(pydantic.BaseModel):
     def claims_set(self) -> set[str]:
         """Return the set of explicitly provided header parameter names (using aliases)."""
         fields = type(self).model_fields
-        params: set[str] = set(self.model_fields_set | (self.model_extra or {}).keys())
+        params: set[str] = set(self.model_fields_set | (self.model_extra or {}).keys())\
+            - set(self.__private_attributes__)
         return {
             (fields[x].alias or x)
             if x in fields
@@ -113,10 +114,6 @@ class JOSEHeader(pydantic.BaseModel):
                 'The "crit" claim in a JOSE header must not contain standard '
                 'claims.'
             )
-            raise ValueError(
-                'The "crit" header parameter must not contain any header parameter from the '
-                'JOSE core standards.'
-            )
         if self.crit and (unsupported := (self.crit - self.claims_set)):
             raise ValueError(f'Unsupported header parameter(s): {', '.join(sorted(unsupported))}')
 
@@ -149,7 +146,7 @@ class JOSEHeader(pydantic.BaseModel):
                 by_alias=True,
                 exclude_computed_fields=True,
                 exclude_unset=True,
-                exclude_none=True
+                exclude_none=True,
             ),
             encoder=bytes,
             encoding='utf-8'

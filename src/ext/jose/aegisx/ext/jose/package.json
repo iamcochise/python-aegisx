@@ -6,7 +6,7 @@
     "url": "https://github.com/iamcochise/python-aegisx",
     "install_requires": [
       "aegisx.ext.jwa>=1.0.0a1",
-      "aegisx.ext.jwk>=1.0.0b1",
+      "aegisx.ext.jwk>=1.0.0b2",
       "pydantic>=2"
     ],
     "extras_require": {

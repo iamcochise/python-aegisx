@@ -17,6 +17,9 @@ T = TypeVar('T')
 
 class JWCryptoCompatibilityTester:
 
+    def supports_alg(self, alg: str) -> bool:
+        return True
+
     def sign_compact(
         self,
         ek: JSONWebKey,
@@ -24,29 +27,31 @@ class JWCryptoCompatibilityTester:
         payload: bytes | dict[str, Any],
         protected: dict[str, Any] | None = None,
         unprotected: dict[str, Any] | None = None
-    ) -> str:
+    ) -> bytes:
         if isinstance(payload, dict):
             payload = str.encode(json.dumps(payload), 'utf-8')
         k = jwcrypto.jwk.JWK.from_json(ek.dumps()) # type: ignore
         s = jwcrypto.jws.JWS(payload=payload)
         s.add_signature(k, protected={'alg': alg}) # type: ignore
-        return s.serialize(compact=True)
+        return s.serialize(compact=True).encode()
 
     def verify(
         self,
         k: JSONWebKey,
+        alg: str,
         token: str,
         decoder: type[T] = str
     ):
         adapter = pydantic.TypeAdapter(decoder)
         ek = jwcrypto.jwk.JWK.from_json(k.dumps()) # type: ignore
         jws = jwcrypto.jws.JWS.from_jose_token(token)
-        jws.verify(ek) # type: ignore
+        jws.verify(ek, alg=alg) # type: ignore
         return adapter.validate_python(jws.payload) # type: ignore
 
     def verify_jwt(
         self,
         k: JSONWebKey,
+        alg: str,
         token: str,
     ) -> JSONWebToken:
         ek = jwcrypto.jwk.JWK.from_json(k.dumps()) # type: ignore
