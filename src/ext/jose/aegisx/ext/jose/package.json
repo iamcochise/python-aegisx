@@ -7,12 +7,17 @@
     "install_requires": [
       "aegisx.ext.jwa>=1.0.0a1",
       "aegisx.ext.jwk>=1.0.0b2",
+      "aegisx.ext.jwt>=1.0.0a1",
       "pydantic>=2"
     ],
     "extras_require": {
       "develop": [
+        "authlib",
         "jwcrypto",
-        "pyjwt"
+        "pyjwt",
+        "pytest",
+        "pytest_asyncio",
+        "coverage"
       ]
     },
     "classifiers": [
