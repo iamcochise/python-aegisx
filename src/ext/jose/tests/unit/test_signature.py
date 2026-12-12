@@ -3,7 +3,6 @@ from typing import Any
 import pydantic
 import pytest
 from libcanonical.types import Base64
-from libcanonical.utils.encoding import b64encode
 from libcanonical.utils.encoding import b64encode_json
 
 from aegisx.ext.jose.models import Signature

@@ -253,6 +253,9 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     def public_key(self) -> Any:
         raise NotImplementedError
 
+    def raw(self) -> bytes:
+        raise NotImplementedError
+
     def sign(
         self,
         message: bytes,
@@ -297,6 +300,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
             return False
         else:
             return True
+
     def __eq__(self, other: Any):
         if not isinstance(other, JWKBase):
             return NotImplemented

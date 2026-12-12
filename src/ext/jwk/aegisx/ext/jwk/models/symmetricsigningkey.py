@@ -45,3 +45,6 @@ class SymmetricSigningKey(
 
     def public_key(self):
         return SymmetricSigningKeyImpl(k=self.k)
+
+    def raw(self) -> bytes:
+        return bytes(self.k)

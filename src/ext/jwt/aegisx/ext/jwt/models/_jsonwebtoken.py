@@ -17,7 +17,7 @@ class JSONWebToken(pydantic.BaseModel):
     JSON Web Token Claims registry.
     """
     __module__: str = 'aegisx.ext.jwt'
-    __typ__: ClassVar[str] = 'jwt'
+    __typ__: ClassVar[str] = 'application/jwt'
     model_config = {'extra': 'allow'}
 
     iss: StringOrURI | None = None

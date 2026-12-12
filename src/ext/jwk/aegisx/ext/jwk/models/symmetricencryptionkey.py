@@ -30,3 +30,6 @@ class SymmetricEncryptionKey(
 
     def length(self) -> int:
         return len(self.k)
+
+    def raw(self) -> bytes:
+        return bytes(self.k)

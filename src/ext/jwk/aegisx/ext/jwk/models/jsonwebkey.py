@@ -288,6 +288,12 @@ class JSONWebKey(
         """
         return self.root.pem()
 
+    def raw(self) -> bytes:
+        """Return a byte-sequence containing the raw private bytes. Available
+        for ``oct`` JSON Web Keys only.
+        """
+        return self.root.raw()
+
     @requires(op='sign', use='sig')
     def sign(
         self,
