@@ -1,14 +1,17 @@
 from typing import Any
 from typing import Literal
+from typing import Union
+from typing import TYPE_CHECKING
 
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKey
-from .models import JOSEValidationContext
-from .models import MultiSignature
-from .models import Signature
-from .types import JOSEMediaType
-from .types import JWSHeaderName
-from .types import JWSHeaderParameters
+from ._josevalidationcontext import JOSEValidationContext
+from ._signature import Signature
+from aegisx.ext.jose.types import JOSEMediaType
+from aegisx.ext.jose.types import JWSHeaderName
+from aegisx.ext.jose.types import JWSHeaderParameters
+if TYPE_CHECKING:
+    from ._multisignature import MultiSignature
 
 
 class SignatureFactory:
@@ -44,20 +47,19 @@ class SignatureFactory:
         key: JSONWebKey,
         protected: dict[str, Any] | None = None,
         *,
-        unprotected: dict[str, Any] | None = None,
+        unprotected: JWSHeaderParameters | None = None,
         alg: JSONWebAlgorithm | None = None,
-        jws: MultiSignature | None = None,
+        jws: Union['MultiSignature', None] = None,
         context: JOSEValidationContext | None = None,
         content_type: Literal['JWT', 'JOSE', 'JOSE+JSON'] | str | None = None,
         envelope_type: str | None = None
     ) -> Signature:
-        context = context or JOSEValidationContext(action='create')
-        if context.action != 'create':
-            raise ValueError(
-                'JOSEValidationContext.action must be specified as "create", '
-                f'got "{context.action}".'
-            )
+        # TODO: needs further assesment
+        unprotected = unprotected or {}
         protected = {**self.get_parameters(key), **(protected or {})}
+        if unprotected:
+            protected = {k: v for k, v in protected.items() if k not in unprotected}
+
         params: dict[str, Any] = {'protected': protected}
         if unprotected:
             params.update({'header': unprotected})

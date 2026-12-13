@@ -185,22 +185,26 @@ from typing import Literal
 
 from .builder import JSONWebKeyBuilder
 from ._jsonwebkeysigner import JSONWebKeySigner
+from ._jsonwebkeyverifier import JSONWebKeyVerifier
 from .models import JSONWebKey
 from .models import JSONWebKeySet
 from .parser import KeyParser
 from .types import RSAKeyLength
 from .types import ForbiddenKeyOperation
 from .types import ForbiddenKeyUse
+from .types import InvalidSignature
 from . import models
 from . import types
 
 __all__: list[str] = [
     'ForbiddenKeyOperation',
     'ForbiddenKeyUse',
+    'InvalidSignature',
     'JSONWebKey',
     'JSONWebKeySet',
     'JSONWebKeyBuilder',
     'JSONWebKeySigner',
+    'JSONWebKeyVerifier',
     'KeyParser',
     'dilithium',
     'ec',

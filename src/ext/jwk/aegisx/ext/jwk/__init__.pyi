@@ -12,17 +12,21 @@ from .models import JSONWebKeySet
 from .parser import KeyParser
 from .types import ForbiddenKeyOperation
 from .types import ForbiddenKeyUse
+from .types import InvalidSignature
 from .types import RSAKeyLength
 from ._jsonwebkeysigner import JSONWebKeySigner
+from ._jsonwebkeyverifier import JSONWebKeyVerifier
 
 
 __all__: list[str] = [
     'ForbiddenKeyOperation',
     'ForbiddenKeyUse',
+    'InvalidSignature',
     'JSONWebKey',
     'JSONWebKeySet',
     'JSONWebKeyBuilder',
     'JSONWebKeySigner',
+    'JSONWebKeyVerifier',
     'KeyParser',
     'dilithium',
     'ec',

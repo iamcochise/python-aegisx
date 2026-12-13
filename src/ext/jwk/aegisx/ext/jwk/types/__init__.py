@@ -1,5 +1,6 @@
 from ._forbiddenkeyoperation import ForbiddenKeyOperation
 from ._forbiddenkeyuse import ForbiddenKeyUse
+from ._invalidsignature import InvalidSignature
 from ._keyoperationtype import KeyOperationType
 from ._keyoperationtype import KeyOperationTypeIterable
 from ._keyoperationset import KeyOperationSet
@@ -12,6 +13,7 @@ from ._thumbprinthashalgorithm import ThumbprintHashAlgorithm
 __all__: list[str] = [
     'ForbiddenKeyOperation',
     'ForbiddenKeyUse',
+    'InvalidSignature',
     'KeyOperationType',
     'KeyOperationTypeIterable',
     'KeyOperationSet',

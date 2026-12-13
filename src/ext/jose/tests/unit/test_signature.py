@@ -14,16 +14,6 @@ def test_initialize_empty():
     assert not sig.is_signed()
 
 
-@pytest.mark.parametrize("v", [ # type: ignore
-    b'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30'
-])
-def test_initialize_from_compact(v: bytes | str):
-    sig = Signature.model_validate(v)
-    assert str(sig.alg) == 'HS256'
-    assert sig.is_jwt()
-    assert sig.typ == 'JWT'
-
-
 def test_initialize_empty_protected():
     sig = Signature.model_validate({
         'protected': {"alg":"RS256"},

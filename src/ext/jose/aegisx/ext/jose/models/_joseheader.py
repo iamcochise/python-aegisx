@@ -1,8 +1,11 @@
+from typing import Any
 from typing import ClassVar
+from typing import Self
 
 import pydantic
 from libcanonical.types import Base64
 from libcanonical.types import HTTPSResourceLocator
+from libcanonical.utils.encoding import b64decode_json
 from libcanonical.utils.encoding import b64encode
 
 from aegisx.types import X509Certificate
@@ -10,6 +13,7 @@ from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.models import JSONWebKey
 from aegisx.ext.jose.types import JOSEMediaType
 from ._josevalidationcontext import JOSEValidationContext
+from ._nullvalidationcontext import NullValidationContext
 
 
 class JOSEHeader(pydantic.BaseModel):
@@ -68,6 +72,10 @@ class JOSEHeader(pydantic.BaseModel):
         default=None
     )
 
+    _encoded: bytes | None = pydantic.PrivateAttr(
+        default=None
+    )
+
     @property
     def claims_set(self) -> set[str]:
         """Return the set of explicitly provided header parameter names (using aliases)."""
@@ -81,15 +89,38 @@ class JOSEHeader(pydantic.BaseModel):
             for x in params
         }
 
+    @property
+    def raw(self):
+        return self._encoded
+
+    @classmethod
+    def new(cls, params: dict[str, Any]) -> Self:
+        return cls.model_validate(params, context=NullValidationContext())
+
     @pydantic.field_serializer('crit', when_used='unless-none')
-    def serialize_crit(self, crit: set[str]):
+    def _serialize_crit(self, crit: set[str]):
         """Serialize ``crit`` as a sorted list of parameter names."""
         return list(sorted((crit or set()) | (self.claims_set - self.__parameters__)))
+
+    @pydantic.model_validator(mode='wrap')
+    @classmethod
+    def _decode_token(
+        cls,
+        v: Any,
+        handler: pydantic.ModelWrapValidatorHandler[Self]
+    ) -> Any:
+        raw = None
+        if isinstance(v, (str, bytes)):
+            raw = v if isinstance(v, bytes) else v.encode()
+            v = b64decode_json(v)
+        self = handler(v)
+        self._encoded = raw
+        return self
 
     @pydantic.model_validator(mode='after')
     def validate_critical_claims(
         self,
-        info: pydantic.ValidationInfo[JOSEValidationContext | None]
+        info: pydantic.ValidationInfo[JOSEValidationContext]
     ):
         """Validate that all parameters listed in ``crit`` are set on the header."""
         if not self.__protected__:
@@ -101,7 +132,7 @@ class JOSEHeader(pydantic.BaseModel):
 
         # If we are instantiating a subclass, add the fields to the crit
         # value.
-        if ctx.action == 'create' and (private := self.claims_set - self.__parameters__):
+        if not ctx.must_validate() and (private := self.claims_set - self.__parameters__):
             self.crit = (self.crit or set()) | private
 
         if self.crit is not None and not self.crit:
@@ -126,8 +157,26 @@ class JOSEHeader(pydantic.BaseModel):
 
         return self
 
-    def model_post_init(self, context: JOSEValidationContext) -> None:
-        super().model_post_init(context)
+    def dump(self):
+        return self.model_dump(
+            by_alias=True,
+            exclude_defaults=True,
+            exclude_none=True,
+            exclude_unset=True
+        )
+
+    def encode(self) -> bytes:
+        """Serialize explicitly set header parameters to Base64-encoded UTF-8 JSON bytes."""
+        return self.raw or b64encode(
+            self.model_dump_json(
+                by_alias=True,
+                exclude_computed_fields=True,
+                exclude_unset=True,
+                exclude_none=True,
+            ),
+            encoder=bytes,
+            encoding='utf-8'
+        )
 
     def has(self, name: str):
         return any([
@@ -139,15 +188,5 @@ class JOSEHeader(pydantic.BaseModel):
         """Return ``True`` if this header and ``header`` share no explicitly set fields."""
         return self.model_fields_set.isdisjoint(header.model_fields_set)
 
-    def encode(self) -> bytes:
-        """Serialize explicitly set header parameters to Base64-encoded UTF-8 JSON bytes."""
-        return b64encode(
-            self.model_dump_json(
-                by_alias=True,
-                exclude_computed_fields=True,
-                exclude_unset=True,
-                exclude_none=True,
-            ),
-            encoder=bytes,
-            encoding='utf-8'
-        )
+    def model_post_init(self, context: JOSEValidationContext) -> None:
+        super().model_post_init(context)

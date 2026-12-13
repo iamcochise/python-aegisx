@@ -52,18 +52,19 @@ def test_verify_compact(
         pytest.skip()
     signer = JSONWebKeySigner(jwks[kid])
     builder = jose.SignatureBuilder()\
+        .compact()\
         .with_algorithm(alg)\
         .with_payload(payload)
-    container = builder.build(signer=signer)
+    t = builder.build(signer=signer)
     p = signer.signing_key()
     if not p.is_symmetric():
         p = p.as_public()
     if cls != JSONWebToken:
-        payload = verifier.verify(p, alg, container.compact(), decoder=cls)
+        payload = verifier.verify(p, alg, t.decode(), decoder=cls)
         assert isinstance(payload, cls)
         assert payload == payload
     else:
-        jwt = verifier.verify_jwt(p, alg, container.compact())
+        jwt = verifier.verify_jwt(p, alg, t.decode())
         assert jwt.jti == payload['jti']
 
 
@@ -111,9 +112,9 @@ def test_sign_compact(
     if not p.is_symmetric():
         p = p.as_public()
     assert jws.payload
-    assert jws.verify(p, jws.payload)
+    assert jose.verify(p, token, algorithms={alg})
     if cls == JSONWebToken:
-        jwt = inspect(jws.decode())
+        jwt = inspect(jws.payload)
         assert jwt.jti == payload['jti']
     else:
-        assert payload == jws.decode()
+        assert payload == jws.payload

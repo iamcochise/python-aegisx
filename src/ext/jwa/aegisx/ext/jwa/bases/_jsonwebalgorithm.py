@@ -121,7 +121,8 @@ class JSONWebAlgorithm(Algorithm):
         """
         return all([
             k.kty in self.__key_types__,
-            (k.alg and str(k.alg) in self.__algorithms__) or True
+            (k.alg and str(k.alg) in self.__algorithms__) or True,
+            
         ])
 
     def is_key_agreement(self) -> bool:

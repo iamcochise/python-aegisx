@@ -324,7 +324,7 @@ class JSONWebKey(
     def verify(
         self,
         signature: bytes,
-        payload: bytes,
+        message: bytes,
         *,
         alg: JSONWebAlgorithm | None = None
     ):
@@ -339,7 +339,7 @@ class JSONWebKey(
         """
         alg = self.__get_alg(alg)
         alg.validate_op(self, op='verify')
-        return self.root.verify(alg.preprocess_signature(signature), payload, alg=alg)
+        return self.root.verify(alg.preprocess_signature(signature), message, alg=alg)
 
     def __get_alg(self, alg: JSONWebAlgorithm | None):
         if not (alg := alg or self.alg):
@@ -349,6 +349,9 @@ class JSONWebKey(
             )
         assert isinstance(alg, JSONWebAlgorithm)
         return alg
+
+    def __hash__(self):
+        return hash(self.thumbprint('sha256'))
 
     def __repr__(self):
         return f'JSONWebKey(kty={repr(self.root.kty)}, alg={repr(self.alg)}, thumbprint={repr(self.root.thumbprint())})'

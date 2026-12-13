@@ -98,6 +98,8 @@ from .ed import EdwardsCurveDSA
 from .hmac import HS
 from .hpke import HPKE
 from .pbes import PBES
+from .registry import compatible
+from .registry import get
 from .rsa import PS
 from .rsa import RS
 from .rsa import PKCS
@@ -106,6 +108,8 @@ from .wrapping import AESKW
 
 
 __all__: list[str] = [
+    'compatible',
+    'get',
     'JSONWebAlgorithm',
     'HS256',
     'HS384',

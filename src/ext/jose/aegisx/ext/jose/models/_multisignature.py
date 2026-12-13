@@ -1,6 +1,10 @@
+import functools
 import json
+from typing import overload
 from typing import Any
+from typing import Awaitable
 from typing import Literal
+from typing import Self
 
 import pydantic
 from libcanonical.types import Base64
@@ -10,14 +14,18 @@ from libcanonical.utils.encoding import b64encode
 from aegisx.protocols import ISigner
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKey
-from ..types import JWSHeaderParameters
+from aegisx.ext.jose.types import JWSHeaderParameters
 from ._container import Container
-from ._signature import Signature
 from ._josevalidationcontext import JOSEValidationContext
+from ._factoryvalidationcontext import FactoryValidationContext
 from ._signature import Signature
+from ._signaturefactory import SignatureFactory
 
 
 class MultiSignature(pydantic.BaseModel, Container):
+    __module__ = 'aegisx.ext.jose'
+    model_config = {'extra': 'forbid'}
+
     payload: bytes | None = pydantic.Field(
         default=None
     )
@@ -26,52 +34,141 @@ class MultiSignature(pydantic.BaseModel, Container):
         default=[]
     )
 
-    @pydantic.model_validator(mode='before')
-    def _decode_token(cls, v: Any) -> Any:
-        if isinstance(v, bytes):
-            if not v.count(b'.') == 2:
-                raise ValueError("Invalid JWS compact encoding.")
-            _, payload, _ = bytes.split(v, b'.')
+    _raw_payload: bytes | None = pydantic.PrivateAttr(
+        default=None
+    )
+
+    _headers: JWSHeaderParameters  = pydantic.PrivateAttr(
+        default_factory=JWSHeaderParameters
+    )
+
+    _serialization: Literal['compact', 'flattened', 'general'] = pydantic.PrivateAttr(
+        default='compact'
+    )
+
+    @functools.cached_property
+    def raw_payload(self):
+        if isinstance(self._raw_payload, str):
+            self._raw_payload = str.encode(self._raw_payload)
+        return self._raw_payload
+
+    @pydantic.field_serializer('payload', when_used='unless-none')
+    def __serialize_payload(self, payload: bytes):
+        match self.is_base64_encoded():
+            case True:
+                return b64encode(payload)
+            case False:
+                return self.payload
+
+    @pydantic.model_validator(mode='wrap') # type: ignore
+    @classmethod
+    def __decode(
+        cls,
+        v: bytes | dict[str, Any] | Self,
+        handler: pydantic.ModelWrapValidatorHandler[Self],
+        info: pydantic.ValidationInfo[JOSEValidationContext]
+    ) -> Self:
+        # It is assumed that this is invoked through aegisx.ext.jose.inspect().
+        payload = None
+        if isinstance(v, bytes): 
+            # JWS Compact Serialization.
+            assert not info.context.is_factory()
+            if v.count(b'.') != 2:
+                raise ValueError("Unable to decode as JWS Compact Serialization.")
+            protected, payload, signature = bytes.split(v, b'.')
             v = {
-                'payload': payload,
-                'signatures': [v]
+                'payload': (payload := payload or None),
+                'signatures': [{'protected': protected, 'signature': Base64.fromb64(signature)}]
             }
-        return v
+        elif isinstance(v, dict):
+            payload = v.get('payload')
+            # Handle JWS flattened serialization.
+            signatures = v.setdefault('signatures', [])
+            if (sig := v.pop('signature', None)) and (protected := v.pop('protected', None)):
+                assert not info.context.is_factory()
+                signatures.append({
+                    'protected': protected,
+                    'signature': sig
+                })
+                if (header := v.pop('header', None)) is not None:
+                    signatures[-1]['header'] = header
+        self = handler(v)
+        self._raw_payload = payload
+        if info.context.is_factory() and payload is not None:
+            self._raw_payload = b64encode(payload)
+        return self
 
     @pydantic.model_validator(mode='after')
-    def _validate(
+    def __validate(
         self,
-        info: pydantic.ValidationInfo[JOSEValidationContext | None]
+        info: pydantic.ValidationInfo[JOSEValidationContext]
     ):
-        ctx = info.context or JOSEValidationContext()
-        if ctx.action == 'use':
+        if info.context.must_validate():
             if not self.signatures:
                 raise ValueError('At least one signature is required.')
             if len(self.signatures) > 1: # pragma: no cover
                 raise ValueError("JWS General Serialization is not supported.")
-            if not self.is_base64_encoded():
-                assert self.payload is not None
+            # Check if headers provide different values for the b64 parameter
+            # since that is an error.
+            if len([sig.protected.b64 for sig in self.signatures]) != 1:
+                raise ValueError(
+                    'Signatures specified conflicting values for the "b64" '
+                    'JWS header parameter.'
+                )
+        if not info.context.is_factory():
+            if self.is_base64_encoded() and self.payload is not None:
                 self.payload = b64decode(self.payload)
         return self
 
     @classmethod
-    def new(cls, payload: bytes | None = None, ctx: JOSEValidationContext | None = None):
-        ctx = ctx or JOSEValidationContext()
-        ctx.action = 'create'
-        return cls.model_validate({'payload': payload}, context=ctx)
+    def new(
+        cls,
+        payload: bytes | dict[str, Any] | None = None,
+        ctx: JOSEValidationContext | None = None
+    ):
+        if isinstance(payload, bytes) or payload is None:
+            payload = {'payload': payload}
+        return cls.model_validate(payload, context=FactoryValidationContext())
 
     def add_signature(self, signature: Signature) -> None:
         self.signatures.insert(0, signature)
 
-    def compact(self) -> str:
+    def compact(self) -> bytes:
         if len(self.signatures) != 1:
-            raise TypeError('Compact encoding requires exact one signature.')
-        assert self.payload
-        return str.join('.', [
-            bytes.decode(self.signatures[0].protected.encode()),
-            b64encode(self.payload, encoder=str),
-            b64encode(self.signatures[0].signature, encoder=str)
+            raise ValueError('JWS Compact Serialization requires exact one signature.')
+        if self.has_unprotected_headers():
+            raise ValueError('JWS Compact Serialization can not be used with unprotected headers.')
+        payload = self.payload or b''
+        if payload and self.is_base64_encoded():
+            payload = b64encode(payload)
+        return bytes.join(b'.', [
+            self.signatures[0].protected.encode(),
+            payload,
+            b64encode(self.signatures[0].signature)
         ])
+
+    def flattened(self) -> str:
+        assert self.is_base64_encoded()
+        if len(self.signatures) != 1:
+            raise ValueError("JWS Flattened Serialization requires exactly one signature.")
+        jws: dict[str, Any] = {
+            'protected': bytes.decode(self.signatures[0].protected.encode()),
+            'signature': str(self.signatures[0].signature)
+        }
+        unprotected = self.signatures[0].unprotected.dump()
+        if unprotected:
+            jws['header'] = unprotected
+        if self.payload is not None:
+            jws['payload'] = b64encode(self.payload, encoder=str)
+        return json.dumps(jws)
+
+    def general(self) -> str:
+        return self.model_dump_json(
+            by_alias=True,
+            exclude_defaults=True,
+            exclude_none=True,
+            exclude_unset=True
+        )
 
     def decode(self) -> bytes:
         if not self.payload:
@@ -89,106 +186,88 @@ class MultiSignature(pydantic.BaseModel, Container):
     def is_detached(self) -> bool:
         return not self.has_payload()
 
-    def serialize(self, format: Literal['compact', 'flattened', 'general']):
-        assert format in {'compact', 'flattened', 'literal'}
-        if format == 'compact' and len(self.signatures) != 1:
-            raise ValueError(
-                'JWS Compact Serialization requires exactly one '
-                'signature.'
-            )
-        if format == 'compact' and self.has_unprotected_headers():
-            raise ValueError(
-                'JWS Compact Serialization can not be used if unprotected '
-                'header parameters are specified.'
-            )
-        data = self.model_dump(
-            mode='json',
-            exclude_defaults=True,
-            exclude_none=True,
-            exclude_unset=True
-        )
-        if self.is_base64_encoded():
-            data['payload'] = b64encode(data['payload'], encoder=str)
-        match format:
-            case 'compact':
-                t = str.join('.', [
-                    data['signatures'][0]['protected'],
-                    # TODO: b64 support
-                    data['payload'],
-                    data['signatures'][0]['signature']
-                ])
-            case 'flattened':
-                raise NotImplementedError
-            case 'general':
-                t = json.dumps(data)
-        return t
-
+    @overload
     def sign(
         self,
         signer: ISigner,
-        alg: JSONWebAlgorithm,
         *,
-        payload: bytes | None = None,
-        encode: bool = True,
-        params: JWSHeaderParameters | None = None,
-        sync: bool | None = None
-    ):
-        if self.payload is None and payload is None:
-            raise TypeError(
-                'The "payload" parameter can not be None if the '
-                'MultiSignature itself does not have a payload.'
-            )
-        if self.payload is not None and payload is not None:
-            raise TypeError(
-                'The "payload" parameter must be None if the '
-                'MultiSignature already has a payload.'
-            )
-        self.payload = payload or self.payload
-        assert self.payload is not None
+        alg: str | JSONWebAlgorithm | None = None,
+        header: JWSHeaderParameters | None = ...,
+        factory: SignatureFactory | None = ...
+    ) -> Self:
+        ...
 
-        # Create the protect JWS Header.
-        params = {**(params or {}), 'alg': alg}
-        if not encode:
-            # If instructed to not uses base64 encoding.
-            params['b64'] = False
-            params['crit'] = {'b64'}
+    @overload
+    def sign(
+        self,
+        signer: ISigner,
+        *,
+        alg: str | JSONWebAlgorithm | None = None,
+        header: JWSHeaderParameters | None = ...,
+        factory: SignatureFactory | None = ...,
+        sync: Literal[False]
+    ) -> Awaitable[Self]:
+        ...
 
-        sig = Signature.model_validate({'protected': params})
-        return self._sign(signer, sig, sig.signing_input(self.payload), sync=sync)
-
-    def validate_signature(self, signature: Signature) -> None:
-        # Invoke when adding a Signature to the MultiSignature object. Must check
-        # if the header parameters are compatible (TODO).
-        pass
-
-    def verify(self, k: JSONWebKey, payload: bytes) -> bool:
-        """Verify that at least one signature on the :class:`MultiSignature`
-        is valid.
-        """
-        # TODO: This is not very efficient.
-        verified = False
-        for sig in self.signatures:
-            assert sig.alg
-            signing_input = sig.signing_input(payload, encode=False)
-            if k.verify(sig.signature, signing_input, alg=sig.alg):
-                verified = True
-                break
-        return verified
-
-    def _sign(self, signer: ISigner, s: Signature, signing_input: bytes, sync: bool | None):
-        assert s.alg is not None
+    def sign(
+        self,
+        signer: ISigner[JSONWebKey],
+        *,
+        alg: str | JSONWebAlgorithm | None = None,
+        factory: SignatureFactory | None = None,
+        header: JWSHeaderParameters | None = None,
+        sync: bool = True
+    ) -> Self | Awaitable[Self]:
+        assert self.raw_payload is not None
+        factory = factory or SignatureFactory()
+        if isinstance(alg, str):
+            alg = JSONWebAlgorithm.get(alg)
+        s = factory.new(
+            key=signer.signing_key(),
+            alg=alg,
+            content_type=self._headers.get('cty'),
+            envelope_type=self._headers.get('typ'),
+            unprotected=header
+        )
+        m = s.signing_input(self.raw_payload)
         return (
-            self._sign_sync(signer, s, signing_input)
-            if sync is not False else
-            self._sign_async(signer, s, signing_input)
+            self._sign_sync(signer, s, m)
+            if sync else
+            self._sign_async(signer, s, m)
         )
 
-    def _sign_sync(self, signer: ISigner, s: Signature, signing_input: bytes):
-        s.signature = Base64(signer.sign(signing_input, alg=s.alg))
-        self.signatures.insert(0, s)
+    def _sign_sync(
+        self,
+        signer: ISigner[JSONWebKey],
+        s: Signature,
+        m: bytes
+    ) -> Self:
+        s.signature = Base64(signer.sign(m, alg=s.alg))
+        self.signatures.append(s)
         return self
 
-    async def _sign_async(self, signer: ISigner, s: Signature, signing_input: bytes):
-        s.signature = Base64(await signer.sign(signing_input, alg=s.alg, sync=False))
-        self.signatures.insert(0, s)
+    async def _sign_async(
+        self,
+        signer: ISigner[JSONWebKey],
+        s: Signature,
+        m: bytes
+    ) -> Self:
+        s.signature = Base64(await signer.sign(m, alg=s.alg, sync=False))
+        self.signatures.append(s)
         return self
+
+    def with_headers(self, headers: JWSHeaderParameters):
+        self._headers = headers
+        return self
+
+    def with_serialization(
+        self,
+        format: Literal['compact', 'flattened', 'general']
+    ):
+        self._serialization = format
+        return self
+
+    def __bytes__(self):
+        assert self.signatures
+        assert self._serialization != 'compact'
+        return self.general().encode('utf-8')

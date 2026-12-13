@@ -6,9 +6,10 @@ from typing import Self
 import pydantic
 from libcanonical.types import Base64
 from libcanonical.utils.encoding import b64encode
-from libcanonical.utils.encoding import b64decode_json
 
+from aegisx.protocols import ISignatureVerifier
 from aegisx.ext.jwa import JSONWebAlgorithm
+from aegisx.ext.jwk import JSONWebKey
 from ._jwsheader import JWSHeader
 from ._jwsprotectedheader import JWSProtectedHeader
 
@@ -18,6 +19,7 @@ class Signature(pydantic.BaseModel):
     in :rfc:`7515`. This class also serves as the base class for the JWS Flattened
     Serialization syntax. See also :class:`SignatureWithPayload`.
     """
+    __module__ = 'aegisx.ext.jose'
     __parameters__: ClassVar[set[str]] = JWSHeader.__parameters__
     model_config = {
         'populate_by_name': True,
@@ -67,29 +69,22 @@ class Signature(pydantic.BaseModel):
 
     @pydantic.model_validator(mode='wrap')
     @classmethod
-    def decode(
+    def __decode(
         cls,
         v: bytes | str | dict[str, Any],
         handler: pydantic.ModelWrapValidatorHandler[Self]
     ) -> Self:
-        raw_payload = None
         raw_protected = None
         assert not isinstance(v, str)
-        if isinstance(v, bytes):
-            if not (bytes.count(v, b'.') == 2 and bytes.startswith(v, b'ey')):
-                raise ValueError("Invalid JWS compact serialization.")
-            raw_protected, raw_payload, signature = bytes.split(v, b'.')
-            v = {
-                'protected': b64decode_json(raw_protected),
-                'signature': Base64.fromb64(signature),
-            }
+        if isinstance(v, dict) and isinstance(v.get('protected'), bytes):
+            raw_protected = v['protected']
         self = handler(v)
-        self._raw_payload = raw_payload
         self._raw_protected = raw_protected
+        assert isinstance(self._raw_protected, bytes) or self._raw_protected is None
         return self
 
     @pydantic.model_validator(mode='after')
-    def validate_parameters(self):
+    def __validate_parameters(self):
         # The "alg" parameter is mandatory "The "alg" (algorithm) Header
         # Parameter MUST be present in the JOSE Header, with the algorithm
         # value accurately representing the algorithm used to construct the
@@ -123,7 +118,7 @@ class Signature(pydantic.BaseModel):
         return self
 
     @pydantic.field_serializer('protected', mode='plain')
-    def _serialize_protected(self, v: JWSHeader) -> str:
+    def __serialize_protected(self, v: JWSHeader) -> str:
         return bytes.decode(v.encode())
 
     @functools.cached_property
@@ -134,6 +129,16 @@ class Signature(pydantic.BaseModel):
     @functools.cached_property
     def typ(self) -> str | None:
         return self.header.typ
+
+    def dumps(self) -> str:
+        return self.model_dump_json(
+            exclude_defaults=True,
+            exclude_none=True,
+            exclude_unset=True
+        )
+
+    def encode(self) -> bytes:
+        return self._raw_protected or b64encode(self.dumps())
 
     def is_encoded(self) -> bool:
         """Return ``True`` if the payload is base64-urlencoded."""
@@ -156,10 +161,23 @@ class Signature(pydantic.BaseModel):
     def is_unprotected(self) -> bool:
         return not bool(self.unprotected.model_fields_set)
 
-    def signing_input(self, payload: bytes, encode: bool = True) -> bytes:
+    def sign(self, k: JSONWebKey, payload: bytes):
+        """Signs the :class:`Signature` using the given :class:`JSONWebKey` `k`."""
+        assert self.alg is not None
+        self.signature = Base64(k.sign(self.signing_input(payload), alg=self.alg))
+
+    def signing_input(self, payload: bytes, encode: bool = True, verify: bool = False) -> bytes:
         # Per RFC 7515 "The input to the digital signature or MAC computation.
         # Its value is ASCII(BASE64URL(UTF8(JWS Protected Header)) || '.' ||
         # BASE64URL(JWS Payload))."
-        if self.is_encoded() and encode:
-            payload = b64encode(payload)
-        return b'.'.join([self._raw_protected or self.protected.encode(), payload])
+        if verify:
+            assert self.protected.raw
+        assert isinstance(payload, bytes), repr(payload)
+        m = b'.'.join([
+            self.protected.raw or self.protected.encode(),
+            payload
+        ])
+        return m
+
+    def verify(self, verifier: ISignatureVerifier, message: bytes):
+        return verifier.verify(bytes(self.signature), message, alg=self.alg)

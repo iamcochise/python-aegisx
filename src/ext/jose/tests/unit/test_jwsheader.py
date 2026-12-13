@@ -19,7 +19,6 @@ from aegisx.types import X509Certificate
 from aegisx.ext import jwk
 from aegisx.ext.jose.models import JWSHeader
 from aegisx.ext.jose.models import JWSProtectedHeader
-from aegisx.ext.jose.models import JOSEValidationContext
 
 
 def _generate_self_signed_der_cert() -> bytes:
@@ -224,13 +223,10 @@ def test_extra_is_rejected_if_not_listed_as_crit():
 
 
 def test_subclass_adds_crit():
-    ctx = JOSEValidationContext(action='create')
-
     class JOSEHeaderSubtype(JWSProtectedHeader):
         foo: int
 
-    h = JOSEHeaderSubtype\
-        .model_validate({'foo': 1}, context=ctx)
+    h = JOSEHeaderSubtype.new({'foo': 1})
     a = h.model_dump(exclude_none=True)
     assert h.crit, h.crit
     assert 'crit' in a

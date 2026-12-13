@@ -262,8 +262,9 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         *,
         alg: Algorithm
     ) -> bytes:
-        digest = self.private.sign(alg.preprocess_payload(message), *alg)
-        return alg.postprocess_signature(digest)
+        return alg.postprocess_signature(
+            self.private.sign(alg.preprocess_payload(message), *alg)
+        )
 
     def thumbprint(
         self,
