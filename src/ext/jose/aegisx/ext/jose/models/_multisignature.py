@@ -1,5 +1,6 @@
 import functools
 import json
+from typing import cast
 from typing import overload
 from typing import Any
 from typing import Awaitable
@@ -7,6 +8,7 @@ from typing import Literal
 from typing import Self
 
 import pydantic
+import pydantic_core
 from libcanonical.types import Base64
 from libcanonical.utils.encoding import b64decode
 from libcanonical.utils.encoding import b64encode
@@ -96,6 +98,7 @@ class MultiSignature(pydantic.BaseModel, Container):
         self._raw_payload = payload
         if info.context.is_factory() and payload is not None:
             self._raw_payload = b64encode(payload)
+
         return self
 
     @pydantic.model_validator(mode='after')
@@ -106,15 +109,32 @@ class MultiSignature(pydantic.BaseModel, Container):
         if info.context.must_validate():
             if not self.signatures:
                 raise ValueError('At least one signature is required.')
-            if len(self.signatures) > 1: # pragma: no cover
-                raise ValueError("JWS General Serialization is not supported.")
             # Check if headers provide different values for the b64 parameter
             # since that is an error.
-            if len([sig.protected.b64 for sig in self.signatures]) != 1:
+            if len({s.header.b64 for s in self.signatures if s.header.b64 is not None}) > 1:
                 raise ValueError(
                     'Signatures specified conflicting values for the "b64" '
                     'JWS header parameter.'
                 )
+
+            # Check if there are no conflicting headers.
+            if len(self.signatures) > 1:
+                # Check cty header
+                if len(c := {x.header.cty for x in self.signatures if x.header.cty is not None}) > 1:
+                    raise pydantic_core.PydanticCustomError(
+                        'jws_header_conflict',
+                        'Conflicting JWS header parameters values for "cty": {values}',
+                        {'values': ', ' .join(sorted(c))}
+                    )
+
+                # Check typ header
+                if len(c := {x.header.typ for x in self.signatures if x.header.typ is not None}) > 1:
+                    raise pydantic_core.PydanticCustomError(
+                        'jws_header_conflict',
+                        'Conflicting JWS header parameters values for "typ": {values}',
+                        {'values': ', ' .join(sorted(c))}
+                    )
+
         if not info.context.is_factory():
             if self.is_base64_encoded() and self.payload is not None:
                 self.payload = b64decode(self.payload)
@@ -192,8 +212,10 @@ class MultiSignature(pydantic.BaseModel, Container):
         signer: ISigner,
         *,
         alg: str | JSONWebAlgorithm | None = None,
+        protected: JWSHeaderParameters | None = ...,
         header: JWSHeaderParameters | None = ...,
-        factory: SignatureFactory | None = ...
+        factory: SignatureFactory | None = ...,
+        media_type: str | None = None,
     ) -> Self:
         ...
 
@@ -203,8 +225,10 @@ class MultiSignature(pydantic.BaseModel, Container):
         signer: ISigner,
         *,
         alg: str | JSONWebAlgorithm | None = None,
+        protected: JWSHeaderParameters | None = ...,
         header: JWSHeaderParameters | None = ...,
         factory: SignatureFactory | None = ...,
+        media_type: str | None = None,
         sync: Literal[False]
     ) -> Awaitable[Self]:
         ...
@@ -215,17 +239,20 @@ class MultiSignature(pydantic.BaseModel, Container):
         *,
         alg: str | JSONWebAlgorithm | None = None,
         factory: SignatureFactory | None = None,
+        protected: JWSHeaderParameters | None = None,
         header: JWSHeaderParameters | None = None,
-        sync: bool = True
+        media_type: str | None = None,
+        sync: bool = True,
     ) -> Self | Awaitable[Self]:
         assert self.raw_payload is not None
         factory = factory or SignatureFactory()
         if isinstance(alg, str):
             alg = JSONWebAlgorithm.get(alg)
         s = factory.new(
-            key=signer.signing_key(),
+            signer.signing_key(),
+            cast(dict[str, Any], protected),
             alg=alg,
-            content_type=self._headers.get('cty'),
+            content_type=media_type or self._headers.get('cty'),
             envelope_type=self._headers.get('typ'),
             unprotected=header
         )

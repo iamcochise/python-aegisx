@@ -10,6 +10,7 @@ from .bases import BaseSignatureVerifier
 from .models import MultiSignature
 from .models import Signature
 from .models import SignatureFactory
+from .types import HeaderParameterConflict
 from .types import JWSHeaderParameters
 from .types import TokenSyntaxError
 from ._signaturebuilder import SignatureBuilder
@@ -20,6 +21,7 @@ __all__: list[str] = [
     'inspect',
     'jws',
     'verify',
+    'HeaderParameterConflict',
     'MultiSignature',
     'Signature',
     'SignatureBuilder',

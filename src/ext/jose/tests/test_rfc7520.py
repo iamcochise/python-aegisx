@@ -205,3 +205,35 @@ def test_jws_multi():
     # Can not encode with multiple signatures.
     with pytest.raises(ValueError):
         jws2.compact()
+
+
+def test_jws_multi_can_not_have_conflicting_cty():
+    jws = jose.jws(PAYLOAD, format='general')
+    k1 = jwk.parse(K_3_4_RSA)
+    k2 = jwk.parse(K_3_2_EC)
+    k3 = jwk.parse(K_3_5_SIG)
+
+    assert jws.payload == PAYLOAD
+    jws.sign(jwk.JSONWebKeySigner(k1), alg='RS256', media_type='image/jpeg')
+    jws.sign(jwk.JSONWebKeySigner(k2), alg='ES512', media_type='image/png')
+    jws.sign(jwk.JSONWebKeySigner(k3), alg='HS256')
+
+    t = jws.general()
+    with pytest.raises(jose.HeaderParameterConflict):
+        jose.verify(k1, t, algorithms={'RS256'})
+
+
+def test_jws_multi_can_not_have_conflicting_typ():
+    jws = jose.jws(PAYLOAD, format='general')
+    k1 = jwk.parse(K_3_4_RSA)
+    k2 = jwk.parse(K_3_2_EC)
+    k3 = jwk.parse(K_3_5_SIG)
+
+    assert jws.payload == PAYLOAD
+    jws.sign(jwk.JSONWebKeySigner(k1), alg='RS256', protected={'typ': 'jwt'})
+    jws.sign(jwk.JSONWebKeySigner(k2), alg='ES512', protected={'typ': 'at+jwt'})
+    jws.sign(jwk.JSONWebKeySigner(k3), alg='HS256')
+
+    t = jws.general()
+    with pytest.raises(jose.HeaderParameterConflict):
+        jose.verify(k1, t, algorithms={'RS256'})

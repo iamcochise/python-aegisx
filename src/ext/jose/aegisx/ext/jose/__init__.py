@@ -124,6 +124,16 @@ Public API
 ------------
 
 .. autofunction:: verify
+
+
+Deviations
+==========
+The :mod:`aegisx.ext.jose` JOSE implementation deviates from the standards
+on the points listed below.
+
+- For both JWS and JWE, objects that have multiple signers or recipients
+  that specified conflicting claims in either the protected or unprotected
+  headers are rejected by :func:`verify()` and :func:`decrypt()`.
 """
 from typing import cast
 from typing import Any
@@ -143,6 +153,7 @@ from .models import NullValidationContext
 from .models import Signature
 from .models import SignatureFactory
 from .types import JWSHeaderParameters
+from .types import HeaderParameterConflict
 from .types import TokenSyntaxError
 from ._signaturebuilder import SignatureBuilder
 from ._signatureverifier import SignatureVerifier
@@ -152,6 +163,7 @@ __all__: list[str] = [
     'encode',
     'inspect',
     'BaseSignatureVerifier',
+    'HeaderParameterConflict',
     'JSONWebKey',
     'JOSEValidationContext',
     'MultiSignature',
@@ -294,7 +306,7 @@ def verify(
                 )
             algorithms.add(k.alg)
         k = SignatureVerifier(k, algorithms=cast(set[JSONWebAlgorithm], algorithms))
-    jws = inspect(s)
+    jws = inspect(s, context=JOSEValidationContext())
     if jws.payload and payload:
         raise ValueError(f'The.JWS payload must be detached if `payload` is not None.')
     if (payload := payload or jws.raw_payload) is None:
@@ -304,12 +316,13 @@ def verify(
 
 
 def inspect(
-    obj: bytes | str | dict[str, Any]
+    obj: bytes | str | dict[str, Any],
+    context: JOSEValidationContext | None = None
 ) -> MultiSignature:
     """Inspects a JOSE object, without performing further validation."""
     adapter = pydantic.TypeAdapter(MultiSignature)
     compact = False
-    ctx = NullValidationContext()
+    ctx = context or NullValidationContext()
     if isinstance(obj, str):
         obj = obj.encode().strip()
     if isinstance(obj, bytes) and obj.startswith(b'ey'):
@@ -330,6 +343,8 @@ def inspect(
             match error['type']:
                 case 'json_invalid':
                     raise TokenSyntaxError("Could not deserialize the JOSE object as JSON.")
+                case 'jws_header_conflict' | 'jwe_header_conflict':
+                    raise HeaderParameterConflict
                 case _:
                     raise
                     raise TokenSyntaxError

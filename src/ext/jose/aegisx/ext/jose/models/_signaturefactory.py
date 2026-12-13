@@ -54,10 +54,15 @@ class SignatureFactory:
         content_type: Literal['JWT', 'JOSE', 'JOSE+JSON'] | str | None = None,
         envelope_type: str | None = None
     ) -> Signature:
-        # TODO: needs further assesment
         unprotected = unprotected or {}
         protected = {**self.get_parameters(key), **(protected or {})}
+        if unprotected and (conflicting := unprotected.keys() & protected.keys()):
+            raise ValueError(
+                'Unprotected header parameters can not overwrite protected '
+                f'header parameters: {str.join(",", sorted(conflicting))}.'
+            )
         if unprotected:
+            assert not unprotected.keys() & protected.keys()
             protected = {k: v for k, v in protected.items() if k not in unprotected}
 
         params: dict[str, Any] = {'protected': protected}
@@ -66,9 +71,9 @@ class SignatureFactory:
 
         if typ := (envelope_type or self.typ):
             assert isinstance(typ, JOSEMediaType)
-            protected['typ'] = typ
+            protected.setdefault('typ', typ)
         if content_type:
-            protected['cty'] = JOSEMediaType.fromstring(content_type)
+            protected.setdefault('cty', JOSEMediaType.fromstring(content_type))
 
         # Infer critical from non-standard parameters.
         non_standard = set(protected.keys()) - Signature.__parameters__
@@ -93,7 +98,7 @@ class SignatureFactory:
         the header parameters.
         """
         params = JWSHeaderParameters()
-        if key.kid:
+        if 'kid' in self.params:
             params['kid'] = key.kid
         if 'jwk' in self.params:
             if key.is_symmetric():
