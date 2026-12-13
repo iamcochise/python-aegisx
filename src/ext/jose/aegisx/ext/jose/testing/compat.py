@@ -112,7 +112,11 @@ def test_sign_compact(
     if not p.is_symmetric():
         p = p.as_public()
     assert jws.payload
-    assert jose.verify(p, token, algorithms={alg})
+    algorithms = {alg}
+    if alg == 'EdDSA':
+        assert p.alg
+        algorithms.add(str(p.alg))
+    assert jose.verify(p, token, algorithms=algorithms) # type: ignore
     if cls == JSONWebToken:
         jwt = inspect(jws.payload)
         assert jwt.jti == payload['jti']
