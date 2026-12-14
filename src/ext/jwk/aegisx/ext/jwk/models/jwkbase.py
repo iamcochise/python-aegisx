@@ -7,6 +7,7 @@ from typing import Literal
 from typing import TypeVar
 
 import pydantic
+import pydantic_core
 from cryptography.exceptions import InvalidSignature
 from libcanonical.types import Base64
 from libcanonical.types import HTTPSResourceLocator
@@ -120,6 +121,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     x5c: list[X509Certificate] | None = pydantic.Field(
         default=None,
         title="X.509 Certificate Chain",
+        min_length=1,
         description=(
             "The `x5c` (X.509 certificate chain) parameter contains a chain of "
             "one or more PKIX certificates (RFC5280).  The certificate chain "
@@ -221,14 +223,48 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     def _validate_use_matches_key_ops(self):
         if self.use is None or self.key_ops.use is None:
             return self
-        if self.use not in (self.key_ops.use, None):
-            raise ValueError(f"Key use '{self.use}' is incompatible with key operations {repr(self.key_ops.use)}.")
+        if self.use not in {self.key_ops.use, None}:
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_integrity_error',
+                "Key use '{use}' is incompatible with key operations {key_ops})}.",
+                {'use': self.use, 'key_ops': self.key_ops.use}
+            )
         return self # pragma: no cover
 
     @pydantic.model_validator(mode='after')
     def _validate_use_is_empty_on_derive(self):
         if (self.key_ops & {'deriveBits', 'deriveKey'}) and self.use:
-            raise ValueError("The 'use' parameter must be empty when specifying deriveBits or deriveKey")
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_forbidden_use',
+                "The 'use' parameter must be empty when specifying deriveBits or deriveKey"
+            )
+        return self
+
+    @pydantic.model_validator(mode='after')
+    def _validate_x509(self):
+        if self.is_symmetric() or not self.x5c:
+            return self
+        crt, *chain = self.x5c
+        if crt.public_key() != self.public_key():
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_x5c_public_key_mismatch',
+                'The public key of the certificate presented in the "x5c" claim '
+                'must match the public key of the JSON Web Key.',
+            )
+        if self.x5t and self.x5t != crt.thumbprint('sha1'):
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_x5c_thumbrint_mismatch',
+                'The SHA-1 thumbprint of the certificate presented in the "x5c" claim '
+                'must match the value of the "x5t" claim.',
+            )
+        if self.x5t_s256 and self.x5t_s256 != crt.thumbprint('sha256'):
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_x5c_thumbrint_mismatch',
+                'The SHA-1 thumbprint of the certificate presented in the "x5c" claim '
+                'must match the value of the "x5t#S256" claim.',
+            )
+        if chain:
+            raise NotImplementedError
         return self
 
     def as_public(self) -> 'JWKBase[K, O, U]':
@@ -239,6 +275,9 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
 
     def is_public(self) -> bool:
         raise NotImplementedError
+
+    def is_symmetric(self):
+        return self.kty == 'oct'
 
     def length(self) -> int:
         raise NotImplementedError

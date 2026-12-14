@@ -1,6 +1,7 @@
 from typing import Any, Literal
 
 import pydantic
+import pydantic_core
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mlkem
 from libcanonical.types import Base64
@@ -34,7 +35,10 @@ class KyberPublicKey(
     @pydantic.model_validator(mode='after')
     def _validate_akp(self):
         if self.alg is None: # pragma: no cover
-            raise ValueError('The "alg" parameter is required for AKP keys.')
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_integrity_error',
+                'The "alg" parameter is required for AKP keys.'
+            )
         return self
 
     def as_public(self):

@@ -2,6 +2,7 @@ from typing import Any, Literal
 from typing import cast
 
 import pydantic
+import pydantic_core
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from libcanonical.types import Base64
@@ -35,7 +36,10 @@ class DilithiumPublicKey(
     def _validate_key_length(self):
         alg = cast(Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'] | None, self.alg)
         if alg is None: # pragma: no cover
-            raise ValueError('The "alg" parameter is required for Dilithium keys.')
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_integrity_error',
+                'The "alg" parameter is required for AKP keys.'
+            )
         l = len(self.pub)
         err = False
         match alg: # pragma: no cover
@@ -46,7 +50,11 @@ class DilithiumPublicKey(
             case 'ML-DSA-87':
                 if l != 2592: err = True
         if err: # pragma: no cover
-            raise ValueError(f"Invalid public key length for {alg}: {l}")
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_integrity_error',
+                "Invalid public key length for {alg}: {l}",
+                {'alg': str(alg), 'l': l}
+            )
         return self
 
     def as_public(self):

@@ -1,6 +1,7 @@
 from typing import Literal
 
 import pydantic
+import pydantic_core
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from libcanonical.types import Base64
@@ -43,7 +44,10 @@ class RSAPublicKey(
     @pydantic.model_validator(mode='after')
     def _validate_key_length(self):
         if self.length() < 2048:
-            raise ValueError('An RSA key must be at least 2048 bits long.')
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_integrity_error',
+                'An RSA key must be at least 2048 bits long.'
+            )
         return self
 
     def as_public(self):
