@@ -3,6 +3,7 @@ from typing import Literal
 import pydantic
 from libcanonical.types import Base64
 
+from aegisx.types import SymmetricEncryptionKey as SymmetricEncryptionKeyImpl
 from .jwkbase import JWKBase
 
 
@@ -30,6 +31,9 @@ class SymmetricEncryptionKey(
 
     def length(self) -> int:
         return len(self.k)
+
+    def private_key(self) -> SymmetricEncryptionKeyImpl:
+        return SymmetricEncryptionKeyImpl(k=self.k)
 
     def raw(self) -> bytes:
         return bytes(self.k)

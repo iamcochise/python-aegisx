@@ -185,7 +185,6 @@ from typing import Literal
 
 from .builder import JSONWebKeyBuilder
 from ._jsonwebkeysigner import JSONWebKeySigner
-from ._jsonwebkeyverifier import JSONWebKeyVerifier
 from .models import JSONWebKey
 from .models import JSONWebKeySet
 from .parser import KeyParser
@@ -205,7 +204,6 @@ __all__: list[str] = [
     'JSONWebKeySet',
     'JSONWebKeyBuilder',
     'JSONWebKeySigner',
-    'JSONWebKeyVerifier',
     'KeyOperationType',
     'KeyParser',
     'dilithium',

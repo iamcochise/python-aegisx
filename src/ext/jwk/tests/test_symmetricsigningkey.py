@@ -7,6 +7,11 @@ def test_symmetric_key_is_not_public(jwks: JSONWebKeySet):
     assert not k.is_public()
 
 
+def test_raw_returns_k(jwks: JSONWebKeySet):
+    k = jwks['HS-32']
+    assert bytes(k.root.private_key()) == k.raw() # type: ignore
+
+
 def test_impl(jwks: JSONWebKeySet):
     k = jwks['HS-32']
     assert isinstance(k.root.private_key(), SymmetricSigningKey)
