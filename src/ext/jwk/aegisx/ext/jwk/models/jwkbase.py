@@ -242,8 +242,13 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
 
     @pydantic.model_validator(mode='after')
     def _validate_x509(self):
-        if self.is_symmetric() or not self.x5c:
+        if not self.x5c:
             return self
+        if self.is_symmetric():
+            raise pydantic_core.PydanticCustomError(
+                'jose_jwk_integrity_error',
+                'A symmetric key can not specify the "x5c" claim.'
+            )
         crt, *chain = self.x5c
         if crt.public_key() != self.public_key():
             raise pydantic_core.PydanticCustomError(
@@ -263,7 +268,7 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
                 'The SHA-1 thumbprint of the certificate presented in the "x5c" claim '
                 'must match the value of the "x5t#S256" claim.',
             )
-        if chain:
+        if chain: # pragma: no cover
             raise NotImplementedError
         return self
 
