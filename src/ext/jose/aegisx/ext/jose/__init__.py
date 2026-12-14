@@ -193,9 +193,15 @@ The :mod:`aegisx.ext.jose` JOSE implementation deviates from the standards
 on the points listed below.
 
 - For both JWS and JWE, objects that have multiple signers or recipients
-  that specified conflicting claims in either the protected or unprotected
+  that specified conflicting parameters in either the protected or unprotected
   headers are rejected by :func:`verify()` and :func:`decrypt()`.
-- A duplicate signature (based on JWK thumbprint) is always rejected.
+- A duplicate signature (based on JWK thumbprint) always causes the complete
+  rejection of a JWS.
+- If a JOSE header specifies the ``jwk`` parameter, the JWK ``kid`` and
+  ``alg`` parameters must either be absent from the JWK or match the
+  corresponding JOSE header parameters; otherwise, it is considered a
+  schema violation.
+  
 """
 from typing import Any
 from typing import Awaitable

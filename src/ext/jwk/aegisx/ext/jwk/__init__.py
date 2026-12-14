@@ -193,6 +193,7 @@ from .types import RSAKeyLength
 from .types import ForbiddenKeyOperation
 from .types import ForbiddenKeyUse
 from .types import InvalidSignature
+from .types import KeyOperationType
 from . import models
 from . import types
 
@@ -205,6 +206,7 @@ __all__: list[str] = [
     'JSONWebKeyBuilder',
     'JSONWebKeySigner',
     'JSONWebKeyVerifier',
+    'KeyOperationType',
     'KeyParser',
     'dilithium',
     'ec',
