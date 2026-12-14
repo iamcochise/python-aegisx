@@ -16,6 +16,7 @@ from libcanonical.utils.encoding import b64encode
 from aegisx.protocols import ISigner
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk import JSONWebKeySigner
 from aegisx.ext.jose.types import JWSHeaderParameters
 from ._container import Container
 from ._josevalidationcontext import JOSEValidationContext
@@ -209,7 +210,7 @@ class MultiSignature(pydantic.BaseModel, Container):
     @overload
     def sign(
         self,
-        signer: ISigner,
+        signer: ISigner[JSONWebKey] | JSONWebKey,
         *,
         alg: str | JSONWebAlgorithm | None = None,
         protected: JWSHeaderParameters | None = ...,
@@ -222,7 +223,7 @@ class MultiSignature(pydantic.BaseModel, Container):
     @overload
     def sign(
         self,
-        signer: ISigner,
+        signer: ISigner[JSONWebKey] | JSONWebKey,
         *,
         alg: str | JSONWebAlgorithm | None = None,
         protected: JWSHeaderParameters | None = ...,
@@ -235,7 +236,7 @@ class MultiSignature(pydantic.BaseModel, Container):
 
     def sign(
         self,
-        signer: ISigner[JSONWebKey],
+        signer: ISigner[JSONWebKey] | JSONWebKey,
         *,
         alg: str | JSONWebAlgorithm | None = None,
         factory: SignatureFactory | None = None,
@@ -248,6 +249,8 @@ class MultiSignature(pydantic.BaseModel, Container):
         factory = factory or SignatureFactory()
         if isinstance(alg, str):
             alg = JSONWebAlgorithm.get(alg)
+        if isinstance(signer, JSONWebKey):
+            signer = JSONWebKeySigner(signer)
         s = factory.new(
             signer.signing_key(),
             cast(dict[str, Any], protected),

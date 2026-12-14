@@ -13,6 +13,7 @@ from .models import SignatureFactory
 from .types import HeaderParameterConflict
 from .types import JWSHeaderParameters
 from .types import TokenSyntaxError
+from .types import TokenException
 from ._signaturebuilder import SignatureBuilder
 
 
@@ -23,6 +24,7 @@ __all__: list[str] = [
     'verify',
     'HeaderParameterConflict',
     'MultiSignature',
+    'TokenException',
     'Signature',
     'SignatureBuilder',
     'SignatureFactory',
@@ -93,6 +95,7 @@ def verify(
     algorithms: set[str | JSONWebAlgorithm] | None = None,
     payload: bytes | None = None,
     cls: type[MultiSignature] = MultiSignature,
+    min_signatures: int = 1,
     sync: Literal[True] = True
 ) -> Signature:
     ...
@@ -106,6 +109,7 @@ def verify(
     algorithms: set[str | JSONWebAlgorithm] | None = None,
     payload: bytes | None = None,
     cls: type[MultiSignature] = MultiSignature,
+    min_signatures: int = 1,
     sync: Literal[False]
 ) -> Awaitable[Signature]:
     ...
@@ -118,6 +122,7 @@ def verify(
     algorithms: set[str | JSONWebAlgorithm] | None = None,
     payload: bytes | None = None,
     cls: type[MultiSignature] = MultiSignature,
+    min_signatures: int = 1,
     sync: bool = True
 ) -> Signature | Awaitable[Signature]:
     ...

@@ -1,7 +1,8 @@
+from typing import Iterable
+
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKey
 from aegisx.ext.jwk import JSONWebKeySet
-from aegisx.ext.jwk import InvalidSignature
 from .bases import BaseSignatureVerifier
 from .models import MultiSignature
 from .models import Signature
@@ -16,14 +17,17 @@ class SignatureVerifier(BaseSignatureVerifier):
 
     def __init__(
         self,
-        jwks: JSONWebKeySet | JSONWebKey,
+        jwks: JSONWebKeySet | JSONWebKey | Iterable[JSONWebKey],
         *,
-        algorithms: set[JSONWebAlgorithm]
+        algorithms: set[JSONWebAlgorithm | str]
     ) -> None:
         if not isinstance(jwks, JSONWebKeySet):
-            jwks = JSONWebKeySet(keys=[jwks])
+            jwks = JSONWebKeySet(keys=[jwks] if isinstance(jwks, JSONWebKey) else list(jwks))
         self._jwks = jwks
-        self._algorithms = self._jwks.algorithms('sig') & algorithms
+        self._algorithms = self._jwks.algorithms('sig') & {
+            alg if isinstance(alg, JSONWebAlgorithm) else JSONWebAlgorithm.get(alg)
+            for alg in algorithms
+        }
         if not self._algorithms:
             raise ValueError(
                 'No algorithms are available with the given JSONWebKeySet '
@@ -38,35 +42,27 @@ class SignatureVerifier(BaseSignatureVerifier):
         jws: MultiSignature,
         signatures: list[Signature],
         payload: bytes
-    ) -> tuple[MultiSignature, Signature]:
-        result: Signature | None = None
+    ) -> tuple[tuple[Signature, JSONWebKey], ...]:
+        verified: list[tuple[Signature, JSONWebKey]] = []
         for sig in signatures:
             assert sig.alg in self._algorithms
             m = sig.signing_input(payload, verify=True)
             if not (keys := self._jwks.select(header=sig.header)):
                 continue
-            verified = False
             for p in keys:
                 #if not p.verify(sig.signature, m, alg=sig.alg):
                 if not sig.verify(p, m): # type: ignore
                     continue
-                verified = True
-                result = sig
+                verified.append((sig, p))
                 break
             if verified:
                 break
-        else:
-            raise InvalidSignature(
-                'None of the signatures could be verified with the given keys.'
-            )
-        assert verified
-        assert result is not None
-        return jws, result
+        return tuple(verified)
 
     async def verify_async(
         self,
         jws: MultiSignature,
         signatures: list[Signature],
-        payload: bytes
-    ) -> tuple[MultiSignature, Signature]:
+        payload: bytes,
+    ):
         return self.verify_sync(jws, signatures, payload)

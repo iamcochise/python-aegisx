@@ -112,6 +112,70 @@ to verify the signature:
 
 These are the basics of JSON Web Signatures with :mod:`aegisx.ext.jose`.
 
+Multiple signers
+================
+The JOSE specifications also support multiple signers for a given payload. A
+common scenario where multiple signers are required is the prevention of
+invoice fraud. The examples below demonstrate the technical implementation
+of such a requirement with :mod:`aegisx.ext.jose`.
+
+Bob and Alice both work at Acme Corp. Bob works in the budgeting department
+and Alice is responsible for office supplies. They each have their own
+asymmetric key pair to sign off on invoices. Victor from the accounts payable
+department holds the public keys of both Bob and Alice so that he can verify
+their signatures.
+
+.. code-block:: python
+
+    from aegisx.ext import jwk
+    from aegisx.ext.jose import SignatureVerifier
+
+    bob = jwk.dilithium('ML-DSA-65', kid='bob@acme.com')
+    alice = jwk.dilithium('ML-DSA-65', kid='alice@acme.com')
+
+    # There is also a third co-worker named Mallory, who recently
+    # joined the budgetting team, but her key is not trusted by
+    # Victor.
+    mallory = jwk.dilithium('ML-DSA-65', kid='mallory@acme.com')
+
+    # Victor has the public keys of both Bob and Alice
+    victor = SignatureVerifier(
+        [bob.as_public(), alice.as_public()],
+        algorithms={'ML-DSA-65'}
+    )
+
+While Alice is on vacation, Bob receives an invoice for $100,000
+worth of toilet paper rolls, INV2027-0001. He checks if it is in the
+budget and then signs off on the invoice to complete his task list for
+the day. Alice is responsible for verifying that the goods were actually
+ordered and received by her department, but since she is on leave, she
+will pick up her part when she returns. Bob begins by creating a
+:class:`MultiSignature` instance:
+
+.. code-block::
+
+    from aegisx.ext import jose
+
+
+    # Bob creates a message in which he approves the invoice.
+    message = b\"\"\"{
+        "note": "I've checked our budget and this invoice is OK, Bob.",
+        "invoice_id": "INV2027-0001",
+        "invoice_amount": "$100000"
+    }\"\"\"
+
+    # Bob then signs-off with his private key:
+    jws = jose.jws(message)\\
+        .sign(bob)
+
+    # Victor can not verify the transaction yet, because he requires
+    # two signatures. The example below will raise an exception:
+    try:
+        jose.verify(victor, jws.general(), min_signatures=2)
+    except jose.TokenException as e:
+        print(e)
+
+
 Public API
 ==========
 
@@ -134,8 +198,8 @@ on the points listed below.
 - For both JWS and JWE, objects that have multiple signers or recipients
   that specified conflicting claims in either the protected or unprotected
   headers are rejected by :func:`verify()` and :func:`decrypt()`.
+- A duplicate signature (based on JWK thumbprint) is always rejected.
 """
-from typing import cast
 from typing import Any
 from typing import Awaitable
 from typing import Literal
@@ -148,12 +212,14 @@ from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKey
 from .bases import BaseSignatureVerifier
 from .models import JOSEValidationContext
+from .models import JOSEValidationPolicy
 from .models import MultiSignature
 from .models import NullValidationContext
 from .models import Signature
 from .models import SignatureFactory
 from .types import JWSHeaderParameters
 from .types import HeaderParameterConflict
+from .types import TokenException
 from .types import TokenSyntaxError
 from ._signaturebuilder import SignatureBuilder
 from ._signatureverifier import SignatureVerifier
@@ -167,6 +233,7 @@ __all__: list[str] = [
     'JSONWebKey',
     'JOSEValidationContext',
     'MultiSignature',
+    'TokenException',
     'Signature',
     'SignatureBuilder',
     'SignatureFactory',
@@ -259,11 +326,14 @@ def verify(
     algorithms: set[str | JSONWebAlgorithm] | None = None,
     payload: bytes | None = None,
     cls: type[MultiSignature] = MultiSignature,
+    min_signatures: int = 1,
     sync: bool = True
 ) -> tuple[MultiSignature, Signature] | Awaitable[tuple[MultiSignature, Signature]]:
-    """Verify JSON Web Signature `s` using `k` and optional algorithms
-    `algorithms`. If :func;`verify()` returns without exceptions, the
-    JWS is valid.
+    """Verify JSON Web Signature `s` using `k` and optional algorithms `algorithms`.
+    If :func;`verify()` returns without exceptions, the JWS is valid. The return
+    value is a tuple consisting of a :class:`MultiSignature` and a sequence of
+    (:class:`Signature`, :class:`~aegisx.ext.jwk.JSONWebKey`) instances representing
+    the valid signatures and their public or symmetric keys.
 
     Verification is performed in thee steps: first syntactic validation, then
     semantic validation and finally signature verification. If any of these
@@ -282,6 +352,9 @@ def verify(
 
     The `cls` parameter may be used to override the JWS model. It must be
     (a subclass of) :class:`MultiSignature`.
+
+    The `min_signatures` parameter sets how many signatures should be valid
+    on the JWS instance *and* signed by unique keys.
 
     Async callers may invoke :func:`verify()` by setting the `sync` argument
     to ``False``.
@@ -305,14 +378,19 @@ def verify(
                     f'Algorithm {k.alg} is not allowed by the `algorithms` parameter.'
                 )
             algorithms.add(k.alg)
-        k = SignatureVerifier(k, algorithms=cast(set[JSONWebAlgorithm], algorithms))
+        k = SignatureVerifier(k, algorithms=algorithms)
     jws = inspect(s, context=JOSEValidationContext())
     if jws.payload and payload:
         raise ValueError(f'The.JWS payload must be detached if `payload` is not None.')
     if (payload := payload or jws.raw_payload) is None:
         raise ValueError(f'The `payload` parameter is required for detached signatures.')
     assert isinstance(payload, bytes), repr(payload)
-    return k.verify(jws, payload, sync=sync)
+
+    # Construct the policy
+    policy = JOSEValidationPolicy(
+        min_signatures=min_signatures
+    )
+    return k.verify(jws, payload, policy=policy, sync=sync)
 
 
 def inspect(

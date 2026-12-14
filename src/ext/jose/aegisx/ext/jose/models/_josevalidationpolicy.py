@@ -1,5 +1,5 @@
 import re
-from typing import Any
+from typing import Iterable
 from typing import Literal
 from typing import TYPE_CHECKING
 
@@ -9,7 +9,6 @@ from libcanonical.types import HTTPResourceLocator
 
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jose.types import JOSEMediaType
-from ._josevalidationpolicychain import JOSEValidationPolicyChain
 if TYPE_CHECKING:
     from ._josevalidationcontext import JOSEValidationContext
 
@@ -20,11 +19,15 @@ class JOSEValidationPolicy(pydantic.BaseModel):
     #: 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'}``.
     allowed_signing_algorithms: set[JSONWebAlgorithm] = pydantic.Field(
         default_factory=lambda: {
+            JSONWebAlgorithm.get('HS256'),
+            JSONWebAlgorithm.get('HS384'),
+            JSONWebAlgorithm.get('HS512'),
             JSONWebAlgorithm.get('ES256'),
             JSONWebAlgorithm.get('ES384'),
             JSONWebAlgorithm.get('ES512'),
             JSONWebAlgorithm.get('Ed25519'),
             JSONWebAlgorithm.get('RS256'),
+            JSONWebAlgorithm.get('PS384'),
             JSONWebAlgorithm.get('ML-DSA-44'),
             JSONWebAlgorithm.get('ML-DSA-65'),
             JSONWebAlgorithm.get('ML-DSA-87')
@@ -134,7 +137,7 @@ class JOSEValidationPolicy(pydantic.BaseModel):
     #: JWS Compact Serialization, as it carries only a single signature. A
     #: signature is considered unique based on the (public) key thumbprint.
     min_signatures: int = pydantic.Field(
-        default=1,
+        default=2,
         ge=1
     )
 
@@ -212,13 +215,23 @@ class JOSEValidationPolicy(pydantic.BaseModel):
         """Return a boolean indicating if the policy allows detached payloads."""
         return self.detached in {'allow', 'require'}
 
+    def filter_algorithms(
+        self,
+        op: Literal['sign', 'verify', 'wrapKey', 'unwrapKey', 'encrypt', 'decrypt'],
+        algorithms: Iterable[JSONWebAlgorithm]
+    ) -> set[JSONWebAlgorithm]:
+        algorithms = set(algorithms)
+        match op:
+            case 'sign' | 'verify':
+                algorithms &= self.allowed_signing_algorithms
+            case 'encrypt' | 'decrypt':
+                algorithms &= self.allowed_encryption_algorithms
+            case 'wrapKey' | 'unwrapKey':
+                algorithms &= self.allowed_key_wrapping_algorithms
+
+        # TODO: filter out HPKE
+        return algorithms
+
     def must_detach(self) -> bool:
         """Return a boolean indicating if the policy requires detached payloads."""
         return self.detached == 'require'
-
-    def __and__(self, other: Any):
-        if isinstance(other, JOSEValidationPolicyChain):
-            return JOSEValidationPolicyChain(policies=[self, *other.policies])
-        if not isinstance(other, JOSEValidationPolicy):
-            return NotImplemented
-        return JOSEValidationPolicyChain(policies=[self, other])
