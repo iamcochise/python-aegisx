@@ -1,3 +1,4 @@
+from ._forbiddenalgorithm import ForbiddenAlgorithm
 from ._headerparameterconflict import HeaderParameterConflict
 from ._invalidsignature import InvalidSignature
 from ._josemediatype import JOSEMediaType
@@ -9,6 +10,7 @@ from ._tokensyntaxerror import TokenSyntaxError
 
 
 __all__: list[str] = [
+    'ForbiddenAlgorithm',
     'HeaderParameterConflict',
     'InvalidSignature',
     'JOSEMediaType',

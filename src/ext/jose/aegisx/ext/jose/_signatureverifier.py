@@ -19,15 +19,12 @@ class SignatureVerifier(BaseSignatureVerifier):
         self,
         jwks: JSONWebKeySet | JSONWebKey | Iterable[JSONWebKey],
         *,
-        algorithms: set[JSONWebAlgorithm | str]
+        algorithms: set[JSONWebAlgorithm]
     ) -> None:
         if not isinstance(jwks, JSONWebKeySet):
             jwks = JSONWebKeySet(keys=[jwks] if isinstance(jwks, JSONWebKey) else list(jwks))
         self._jwks = jwks
-        self._algorithms = self._jwks.algorithms('sig') & {
-            alg if isinstance(alg, JSONWebAlgorithm) else JSONWebAlgorithm.get(alg)
-            for alg in algorithms
-        }
+        self._algorithms = self._jwks.algorithms('sig') & algorithms
         if not self._algorithms:
             raise ValueError(
                 'No algorithms are available with the given JSONWebKeySet '
@@ -54,9 +51,6 @@ class SignatureVerifier(BaseSignatureVerifier):
                 if not sig.verify(p, m): # type: ignore
                     continue
                 verified.append((sig, p))
-                break
-            if verified:
-                break
         return tuple(verified)
 
     async def verify_async(

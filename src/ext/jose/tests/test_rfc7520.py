@@ -8,6 +8,13 @@ from aegisx.ext import jose
 from aegisx.ext.jwa import JSONWebAlgorithm
 
 
+POLICY = jose.JOSEValidationPolicy.model_validate({
+    'detached': 'allow',
+    'jwk_alg_claim': 'optional',
+    'min_signatures': 1,
+    'min_verified_signatures': 'required',
+})
+
 PAYLOAD = (
     b"It\xe2\x80\x99s a dangerous business, Frodo, going out your "
     b"door. You step onto the road, and if you don't keep your feet, "
@@ -123,12 +130,12 @@ def test_jws(ek: str, ep: str | None, alg: str, protected: bytes, signing_input:
     assert ENCODED_PAYLOAD_FIG_7 in t
 
     v = p or k
-    assert jose.verify(v, t, algorithms={alg})
+    assert jose.verify(v, t, policy=POLICY)
     jws = jose.inspect(t)
     assert jws.payload == PAYLOAD
-    assert jose.verify(v, jws.compact(), algorithms={alg})
-    assert jose.verify(v, jws.flattened(), algorithms={alg})
-    assert jose.verify(v, jws.general(), algorithms={alg})
+    assert jose.verify(v, jws.compact(), policy=POLICY)
+    assert jose.verify(v, jws.flattened(), policy=POLICY)
+    assert jose.verify(v, jws.general(), policy=POLICY)
     assert ENCODED_PAYLOAD_FIG_7 in jws.compact()
 
     # Algorithm speficication is required for verify.
@@ -157,9 +164,9 @@ def test_jws_detached():
         assert jose.verify(v, jws.flattened(), algorithms={alg})
     with pytest.raises(ValueError):
         assert jose.verify(v, jws.general(), algorithms={alg})
-    assert jose.verify(v, jws.compact(), algorithms={alg}, payload=ENCODED_PAYLOAD_FIG_7)
-    assert jose.verify(v, jws.flattened(), algorithms={alg}, payload=ENCODED_PAYLOAD_FIG_7)
-    assert jose.verify(v, jws.general(), algorithms={alg}, payload=ENCODED_PAYLOAD_FIG_7)
+    assert jose.verify(v, jws.compact(), policy=POLICY, payload=ENCODED_PAYLOAD_FIG_7)
+    assert jose.verify(v, jws.flattened(), policy=POLICY, payload=ENCODED_PAYLOAD_FIG_7)
+    assert jose.verify(v, jws.general(), policy=POLICY, payload=ENCODED_PAYLOAD_FIG_7)
 
 
 def test_jws_protected_header():
@@ -191,16 +198,16 @@ def test_jws_multi():
     jws2 = jose.inspect(t)
     assert len(jws2.signatures) == 3
     assert jws2.payload == PAYLOAD
-    assert jose.verify(k1, t, algorithms={'RS256', 'ES512', 'HS256'})
-    assert jose.verify(k2, t, algorithms={'RS256', 'ES512', 'HS256'})
-    assert jose.verify(k3, t, algorithms={'RS256', 'ES512', 'HS256'})
-    assert jose.verify(k1, t, algorithms={'RS256'})
+    assert jose.verify(k1, t, policy=POLICY)
+    assert jose.verify(k2, t, policy=POLICY)
+    assert jose.verify(k3, t, policy=POLICY)
+    assert jose.verify(k1, t, policy=POLICY)
 
     # Algorithms must be present or specified on the JWK.
     with pytest.raises(ValueError):
         jose.verify(k1, t)
     k1.root.alg = JSONWebAlgorithm.get('RS256')
-    assert jose.verify(k1, t)
+    assert jose.verify(k1, t, algorithms={'RS256', 'HS256', 'ES512'})
 
     # Can not encode with multiple signatures.
     with pytest.raises(ValueError):

@@ -136,6 +136,7 @@ class MultiSignature(pydantic.BaseModel, Container):
                         {'values': ', ' .join(sorted(c))}
                     )
 
+            info.context.validate_jws(self)
         if not info.context.is_factory():
             if self.is_base64_encoded() and self.payload is not None:
                 self.payload = b64decode(self.payload)
@@ -153,6 +154,9 @@ class MultiSignature(pydantic.BaseModel, Container):
 
     def add_signature(self, signature: Signature) -> None:
         self.signatures.insert(0, signature)
+
+    def algorithms(self) -> set[JSONWebAlgorithm]:
+        return {s.alg for s in self.signatures}
 
     def compact(self) -> bytes:
         if len(self.signatures) != 1:

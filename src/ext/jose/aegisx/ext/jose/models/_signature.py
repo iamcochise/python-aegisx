@@ -115,6 +115,16 @@ class Signature(pydantic.BaseModel):
                 'header.'
             )
 
+        if (k := self.header.jwk):
+            # Check if the "alg" parameter matches with the JWK "alg"
+            # claim.
+            if k.alg != self.alg:
+                raise NotImplementedError
+            # Check if the "kid" parameter matches with the JWK "kid"
+            # claim.
+            if self.header.kid and k.kid and self.header.kid != k.kid:
+                raise NotImplementedError
+
         return self
 
     @pydantic.field_serializer('protected', mode='plain')

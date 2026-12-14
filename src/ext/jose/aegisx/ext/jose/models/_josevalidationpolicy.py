@@ -4,16 +4,24 @@ from typing import Literal
 from typing import TYPE_CHECKING
 
 import pydantic
+import pydantic_core
 from libcanonical.types import DomainName
 from libcanonical.types import HTTPResourceLocator
 
 from aegisx.ext.jwa import JSONWebAlgorithm
+from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk import KeyOperationType
+from aegisx.ext.jose.types import InvalidSignature
 from aegisx.ext.jose.types import JOSEMediaType
 if TYPE_CHECKING:
     from ._josevalidationcontext import JOSEValidationContext
+    from ._signature import Signature
+    from ._multisignature import MultiSignature
 
 
 class JOSEValidationPolicy(pydantic.BaseModel):
+    model_config = {'extra': 'forbid'}
+
     #: The accepted signing algorithms for a JSON Web Signature (JWS). The
     #: default is ``{'ES256', 'ES384', 'ES512', 'Ed25519', 'RS256',
     #: 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'}``.
@@ -54,6 +62,12 @@ class JOSEValidationPolicy(pydantic.BaseModel):
         default_factory=lambda: {
             JSONWebAlgorithm.get('A256GCM')
         }
+    )
+
+    #: Specifies wether the :attr:`~aegisx.ext.jwk.JSONWebKey.alg` claim is
+    #: required on JSON Web Keys. Default is ``'required'``.
+    jwk_alg_claim: Literal['optional', 'required'] = pydantic.Field(
+        default='optional'
     )
 
     #: Specifies the allowed token types by the ``typ`` header. Defaults to
@@ -235,3 +249,53 @@ class JOSEValidationPolicy(pydantic.BaseModel):
     def must_detach(self) -> bool:
         """Return a boolean indicating if the policy requires detached payloads."""
         return self.detached == 'require'
+
+    def verify_jws(self, jws: 'MultiSignature'):
+        if not self.allowed_signing_algorithms.issuperset((used := jws.algorithms())):
+            forbidden = used - self.allowed_signing_algorithms
+            raise pydantic_core.PydanticCustomError(
+                'forbidden_algorithm',
+                'Signatures with the following algorithms are not permitted: {values}',
+                {'values': ", ".join(sorted(map(str, forbidden)))}
+            )
+        if not self.can_detach() and jws.is_detached():
+            raise ValueError('Detached JWS payloads are not allowed.')
+        if self.must_detach() and not jws.is_detached():
+            raise ValueError('A detached JWS payload is required.')
+
+    def verify_key(self, op: KeyOperationType, k: JSONWebKey):
+        if self.jwk_alg_claim == 'required' and k.alg is None:
+            raise ValueError(f'The "alg" claim is required on a JSON Web Key.')
+        match op:
+            case 'sign' | 'verify':
+                if k.alg is not None and k.alg not in self.allowed_signing_algorithms:
+                    raise ValueError(f'JSONWebKey.alg is not permitted: {k.alg}')
+            case _:
+                raise NotImplementedError
+
+    def verify_signatures(
+        self,
+        jws: 'MultiSignature',
+        verified: tuple[tuple['Signature', JSONWebKey], ...]
+    ) -> None:
+        n = len(jws.signatures)
+        v = len(verified)
+
+        # Check if any key was used multiple times to create a
+        # signature.
+        seen: set[str] = set()
+        for _, k in verified:
+            if (t := k.thumbprint()) in seen:
+                raise InvalidSignature(
+                    'A key may not sign the same payload multiple times '
+                    f'(thumbprint: {t[:6]})'
+                )
+            seen.add(t)
+
+        match self.min_verified_signatures:
+            case 'all':
+                if v != n:
+                    raise InvalidSignature('All signatures must be verified.')
+            case 'required':
+                if v < self.min_signatures:
+                    raise InvalidSignature(f'At least {self.min_signatures} signature(s) must be verified.')

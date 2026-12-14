@@ -78,6 +78,7 @@ When you have a signature and a public key, you can verify it using the
 
 .. code-block:: python
 
+    from aegisx.ext import jose
     from aegisx.ext import jwk
     from aegisx.ext import jose
 
@@ -125,24 +126,12 @@ asymmetric key pair to sign off on invoices. Victor from the accounts payable
 department holds the public keys of both Bob and Alice so that he can verify
 their signatures.
 
-.. code-block:: python
-
-    from aegisx.ext import jwk
-    from aegisx.ext.jose import SignatureVerifier
-
-    bob = jwk.dilithium('ML-DSA-65', kid='bob@acme.com')
-    alice = jwk.dilithium('ML-DSA-65', kid='alice@acme.com')
-
-    # There is also a third co-worker named Mallory, who recently
-    # joined the budgetting team, but her key is not trusted by
-    # Victor.
-    mallory = jwk.dilithium('ML-DSA-65', kid='mallory@acme.com')
-
-    # Victor has the public keys of both Bob and Alice
-    victor = SignatureVerifier(
-        [bob.as_public(), alice.as_public()],
-        algorithms={'ML-DSA-65'}
-    )
+.. literalinclude:: ../../../../src/ext/jose/examples/test_jws_multisignature.py
+    :language: python
+    :dedent: 4
+    :caption: The public key infrastructure of Acme Corp
+    :start-after: # [start: setup-pki]
+    :end-before: # [end: setup-pki]
 
 While Alice is on vacation, Bob receives an invoice for $100,000
 worth of toilet paper rolls, INV2027-0001. He checks if it is in the
@@ -152,28 +141,36 @@ ordered and received by her department, but since she is on leave, she
 will pick up her part when she returns. Bob begins by creating a
 :class:`MultiSignature` instance:
 
-.. code-block::
+.. literalinclude:: ../../../../src/ext/jose/examples/test_jws_multisignature.py
+    :language: python
+    :dedent: 4
+    :caption: Bob approves the invoice
+    :start-after: # [start: bob-approves]
+    :end-before: # [end: bob-approves]
 
-    from aegisx.ext import jose
+
+.. literalinclude:: ../../../../src/ext/jose/examples/test_jws_multisignature.py
+    :language: python
+    :dedent: 4
+    :caption: Mallory gets impatient
+    :start-after: # [start: mallory-impatient]
+    :end-before: # [end: mallory-impatient]
 
 
-    # Bob creates a message in which he approves the invoice.
-    message = b\"\"\"{
-        "note": "I've checked our budget and this invoice is OK, Bob.",
-        "invoice_id": "INV2027-0001",
-        "invoice_amount": "$100000"
-    }\"\"\"
+.. literalinclude:: ../../../../src/ext/jose/examples/test_jws_multisignature.py
+    :language: python
+    :dedent: 4
+    :caption: Mallory convinces Bob
+    :start-after: # [start: mallory-convinces]
+    :end-before: # [end: mallory-convinces]
 
-    # Bob then signs-off with his private key:
-    jws = jose.jws(message)\\
-        .sign(bob)
 
-    # Victor can not verify the transaction yet, because he requires
-    # two signatures. The example below will raise an exception:
-    try:
-        jose.verify(victor, jws.general(), min_signatures=2)
-    except jose.TokenException as e:
-        print(e)
+.. literalinclude:: ../../../../src/ext/jose/examples/test_jws_multisignature.py
+    :language: python
+    :dedent: 4
+    :caption: Alice returns
+    :start-after: # [start: alice-returns]
+    :end-before: # [end: alice-returns]
 
 
 Public API
@@ -217,6 +214,7 @@ from .models import MultiSignature
 from .models import NullValidationContext
 from .models import Signature
 from .models import SignatureFactory
+from .types import ForbiddenAlgorithm
 from .types import JWSHeaderParameters
 from .types import HeaderParameterConflict
 from .types import TokenException
@@ -229,9 +227,11 @@ __all__: list[str] = [
     'encode',
     'inspect',
     'BaseSignatureVerifier',
+    'ForbiddenAlgorithm',
     'HeaderParameterConflict',
     'JSONWebKey',
     'JOSEValidationContext',
+    'JOSEValidationPolicy',
     'MultiSignature',
     'TokenException',
     'Signature',
@@ -326,9 +326,10 @@ def verify(
     algorithms: set[str | JSONWebAlgorithm] | None = None,
     payload: bytes | None = None,
     cls: type[MultiSignature] = MultiSignature,
-    min_signatures: int = 1,
+    min_signatures: int | None = None,
+    policy: JOSEValidationPolicy | None = None,
     sync: bool = True
-) -> tuple[MultiSignature, Signature] | Awaitable[tuple[MultiSignature, Signature]]:
+) -> tuple[MultiSignature, tuple[tuple[Signature, JSONWebKey], ...]] | Awaitable[tuple[MultiSignature, tuple[tuple[Signature, JSONWebKey], ...]]]:
     """Verify JSON Web Signature `s` using `k` and optional algorithms `algorithms`.
     If :func;`verify()` returns without exceptions, the JWS is valid. The return
     value is a tuple consisting of a :class:`MultiSignature` and a sequence of
@@ -356,40 +357,43 @@ def verify(
     The `min_signatures` parameter sets how many signatures should be valid
     on the JWS instance *and* signed by unique keys.
 
+    For more complex verification and validation a :class:`JOSEValidationPolicy`
+    instance may be used. See :class:`JOSEValidationPolicy`.
+
     Async callers may invoke :func:`verify()` by setting the `sync` argument
     to ``False``.
     """
     assert isinstance(payload, bytes) or payload is None
+    if policy is not None and (algorithms or min_signatures):
+        raise ValueError(
+            'If a JOSEValidationPolicy is provided then the `algorithms`, '
+            '`min_signatures` arguments must be omitted.'
+        )
     if (algorithms := algorithms or set()):
         algorithms = {
             JSONWebAlgorithm.get(alg)
-            for alg in algorithms
             if not isinstance(alg, JSONWebAlgorithm)
+            else alg
+            for alg in algorithms
         }
+
+    # Construct the policy
+    policy = policy or JOSEValidationPolicy.model_validate({
+        'allowed_signing_algorithms': algorithms,
+        'min_signatures': min_signatures or 1,
+        'min_verified_signatures': 'required'
+    })
     if isinstance(k, JSONWebKey):
-        if k.alg is None and not algorithms:
-            raise ValueError(
-                'The `algorithms` parameter is required when the JSON Web Key does '
-                'not specify the `alg` claim.'
-            )
-        if k.alg is not None:
-            if algorithms and k.alg not in algorithms:
-                raise ValueError(
-                    f'Algorithm {k.alg} is not allowed by the `algorithms` parameter.'
-                )
-            algorithms.add(k.alg)
-        k = SignatureVerifier(k, algorithms=algorithms)
-    jws = inspect(s, context=JOSEValidationContext())
+        policy.verify_key('verify', k)
+        k = SignatureVerifier(k, algorithms=policy.allowed_signing_algorithms)
+
+    jws = inspect(s, context=JOSEValidationContext(policy=policy))
     if jws.payload and payload:
         raise ValueError(f'The.JWS payload must be detached if `payload` is not None.')
     if (payload := payload or jws.raw_payload) is None:
         raise ValueError(f'The `payload` parameter is required for detached signatures.')
     assert isinstance(payload, bytes), repr(payload)
 
-    # Construct the policy
-    policy = JOSEValidationPolicy(
-        min_signatures=min_signatures
-    )
     return k.verify(jws, payload, policy=policy, sync=sync)
 
 
@@ -419,6 +423,8 @@ def inspect(
     except pydantic.ValidationError as exc:
         for error in exc.errors():
             match error['type']:
+                case 'forbidden_algorithm':
+                    raise ForbiddenAlgorithm(error['msg'])
                 case 'json_invalid':
                     raise TokenSyntaxError("Could not deserialize the JOSE object as JSON.")
                 case 'jws_header_conflict' | 'jwe_header_conflict':

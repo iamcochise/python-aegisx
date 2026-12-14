@@ -68,9 +68,9 @@ class BaseSignatureVerifier(metaclass=abc.ABCMeta):
         if not signatures:
             raise InvalidSignature("No signatures present to validate.")
         return (
-            self._verify_sync(jws, signatures, payload, policy)
+            self.__verify_sync(jws, signatures, payload, policy)
             if sync else
-            self._verify_async(jws, signatures, payload, policy)
+            self.__verify_async(jws, signatures, payload, policy)
         )
 
     @abc.abstractmethod
@@ -80,41 +80,36 @@ class BaseSignatureVerifier(metaclass=abc.ABCMeta):
         """
         raise NotImplementedError
 
-    def _check_verified(
+    def __check_verified(
         self,
+        jws: 'MultiSignature',
         verified: tuple[tuple['Signature', JSONWebKey], ...],
         policy: 'JOSEValidationPolicy'
     ):
         if not verified:
             # The JWS did not have any valid signature.
             raise InvalidSignature("None of the signatures could be verified.")
-        seen: set[str] = set()
-        for _, k in verified:
-            if k.thumbprint() in seen:
-                raise NotImplementedError
-            seen.add(k.thumbprint())
-        if (l := len(verified)) < policy.min_signatures:
-            raise InvalidSignature(f'Not enough signatures were valid: {l}')
+        policy.verify_signatures(jws, verified)
         return verified
 
-    def _verify_sync(
+    def __verify_sync(
         self,
         jws: 'MultiSignature',
         signatures: list['Signature'],
         payload: bytes,
         policy: 'JOSEValidationPolicy'
     ):
-        verified = self._check_verified(self.verify_sync(jws, signatures, payload), policy)
+        verified = self.__check_verified(jws, self.verify_sync(jws, signatures, payload), policy)
         return jws, verified
 
-    async def _verify_async(
+    async def __verify_async(
         self,
         jws: 'MultiSignature',
         signatures: list['Signature'],
         payload: bytes,
         policy: 'JOSEValidationPolicy'
     ):
-        verified = self._check_verified(await self.verify_async(jws, signatures, payload), policy)
+        verified = self.__check_verified(jws, await self.verify_async(jws, signatures, payload), policy)
         return jws, verified
 
     @abc.abstractmethod
