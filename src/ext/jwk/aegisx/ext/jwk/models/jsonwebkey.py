@@ -107,6 +107,7 @@ class JSONWebKey(
         """The ``x5c`` (X.509 certificate chain) claim of the JWK.
 
         .. warning::
+
             The :class:`JSONWebKey` object that has a non-empty list
             in the :attr:`x5c` attribute has only validated that the
             items are valid certificates and that the leaf certificate

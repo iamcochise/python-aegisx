@@ -17,6 +17,16 @@ def test_parse_jwk_x5c(
     })
 
 
+def test_x5c_requires_at_least_one_item(
+    x509_selfsigned_key: JSONWebKey
+):
+    with pytest.raises(pydantic.ValidationError):
+        x509_selfsigned_key.root.model_validate({
+            **x509_selfsigned_key.model_dump(by_alias=True),
+            'x5c': []
+        })
+
+
 def test_symmetric_key_can_not_have_x5c(x509_selfsigned_crt: bytes):
     k = jwk.symmetric(32, use='sig')
     with pytest.raises(pydantic.ValidationError):
