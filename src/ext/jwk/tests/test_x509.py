@@ -1,6 +1,7 @@
 import pydantic
 import pytest
 from libcanonical.types import Base64
+from libcanonical.types import EmailAddress
 from libcanonical.utils.encoding import b64encode
 from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography import x509
@@ -462,3 +463,57 @@ def test_interrupted_chain_is_rejected(k: JSONWebKey):
             **k.model_dump(by_alias=True),
             'x5c': [subject, malicious1, intermediate1, root]
         })
+
+
+def test_email_from_subject(k: JSONWebKey):
+    sk = k.private_key()
+    email = 'alice@acme.example'
+    assert isinstance(sk, CertificateIssuerPrivateKeyTypes)
+    _, crt = create_certificate('selfsigned', k=sk, encoding='PEM', email=email)
+    k = k.model_validate({
+        **k.model_dump(by_alias=True),
+        'x5c': [crt]
+    })
+    assert k.email == email
+
+
+def test_email_from_altname(k: JSONWebKey):
+    sk = k.private_key()
+    email = 'alice@acme.example'
+    assert isinstance(sk, CertificateIssuerPrivateKeyTypes)
+    _, crt = create_certificate('selfsigned', k=sk, encoding='PEM', altnames=[EmailAddress(email)])
+    k = k.model_validate({
+        **k.model_dump(by_alias=True),
+        'x5c': [crt]
+    })
+    assert k.email == email
+
+
+def test_email_is_none_if_not_in_subject(k: JSONWebKey):
+    sk = k.private_key()
+    assert isinstance(sk, CertificateIssuerPrivateKeyTypes)
+    _, crt = create_certificate('selfsigned', k=sk, encoding='PEM')
+    k = k.model_validate({
+        **k.model_dump(by_alias=True),
+        'x5c': [crt]
+    })
+    assert k.email == None
+
+
+
+
+def test_email_san_is_preferred(k: JSONWebKey):
+    sk = k.private_key()
+    assert isinstance(sk, CertificateIssuerPrivateKeyTypes)
+    _, crt = create_certificate(
+        'selfsigned',
+        k=sk,
+        email='alice@acme.example',
+        encoding='PEM',
+        altnames=[EmailAddress('bob@acme.example')]
+    )
+    k = k.model_validate({
+        **k.model_dump(by_alias=True),
+        'x5c': [crt]
+    })
+    assert k.email == 'bob@acme.example'

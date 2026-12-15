@@ -73,6 +73,22 @@ class JSONWebKey(
         return getattr(self.root, 'crv', None)
 
     @property
+    def email(self):
+        """The e-mail address specified by the alternative names or the subject
+        of the "x5c" certificate, if present.
+
+        If the Subject Alternative Name (SAN) extension is present return the
+        first RFC 822 name. If an e-mail address is present in both the SAN
+        and the subject, then the SAN has preference.
+
+        .. warning::
+
+            The e-mail adress must not be trusted unless the :attr:`x5c` certificate
+            chain resolves to a trust anchor.
+        """
+        return self.x5c[0].email if self.x5c else None
+
+    @property
     def key_ops(self):
         """The ``key_ops`` (key operations) claim of the JWK."""
         return self.root.key_ops
