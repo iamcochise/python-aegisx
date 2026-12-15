@@ -184,7 +184,6 @@ from typing import Iterable
 from typing import Literal
 
 from .builder import JSONWebKeyBuilder
-from ._jsonwebkeysigner import JSONWebKeySigner
 from .models import JSONWebKey
 from .models import JSONWebKeySet
 from .parser import KeyParser
@@ -193,10 +192,13 @@ from .types import ForbiddenKeyOperation
 from .types import ForbiddenKeyUse
 from .types import InvalidSignature
 from .types import KeyOperationType
+from ._certificatesigner import CertificateSigner
+from ._jsonwebkeysigner import JSONWebKeySigner
 from . import models
 from . import types
 
 __all__: list[str] = [
+    'CertificateSigner',
     'ForbiddenKeyOperation',
     'ForbiddenKeyUse',
     'InvalidSignature',
