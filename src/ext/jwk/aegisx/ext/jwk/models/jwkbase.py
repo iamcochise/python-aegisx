@@ -16,6 +16,8 @@ from libcanonical.utils.encoding import b64encode
 
 from aegisx.bases import Algorithm
 from aegisx.types import X509Certificate
+from aegisx.types import InvalidCertificateChain
+from aegisx.x509 import CertificateChainValidator
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.types import KeyOperationType
 from aegisx.ext.jwk.types import KeyOperationSet
@@ -268,8 +270,78 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
                 'The SHA-1 thumbprint of the certificate presented in the "x5c" claim '
                 'must match the value of the "x5t#S256" claim.',
             )
-        if chain: # pragma: no cover
-            raise NotImplementedError
+        if chain:
+            validator = CertificateChainValidator()
+            try:
+                validator.verify_chain(
+                    [crt.impl, *(x.impl for x in chain)],
+                    require_key_cert_sign=True
+                )
+            except InvalidCertificateChain as e:
+                assert e.reason != 'key_mismatch' # already checked in above steps
+                match e.reason:
+                    case 'invalid':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_invalid',
+                            'The "x5c" claim did not hold a valid certificate chain.',
+                        )
+                    case 'invalid_duplicates':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_invalid_duplicates',
+                            'The certificate chain in the "x5c" claim holds duplicates.',
+                        )
+                    case 'invalid_issuer':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_invalid_issuer',
+                            'The "x5c" contains an non-issueing certificate.',
+                        )
+                    case 'key_usage_required':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_key_usage_required',
+                            'The "x5c" contains an issueing certificate that '
+                            'did not specify the X.509 KeyUsage extension.',
+                        )
+                    case 'key_usage_forbidden':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_key_usage_forbidden',
+                            'The "x5c" contains an issueing certificate with '
+                            'an X.509 KeyUsage extension that does not allow '
+                            'certificate signing.',
+                        )
+                    case 'key_usage_not_critical':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_key_usage_not_critical',
+                            'The "x5c" contains one or more certificates that did '
+                            'not mark the key usage as critical.',
+                        )
+                    case 'length_exceeded':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_length_exceeded',
+                            'The "x5c" contains one or more intermediate certificates '
+                            'exceeding the maximum allowed path length.',
+                        )
+                    case 'invalid_ca':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_invalid_ca',
+                            'The "x5c" contains one or more certificates that are '
+                            'not a CA.',
+                        )
+                    case 'invalid_basic_constraints':
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_invalid_basic_constraints',
+                            'The "x5c" contains one or more certificates that did '
+                            'not mark the basis constraints as critical.',
+                        )
+                    case 'malformed_issuer': # pragma: no cover
+                        # TODO: The cryptography package does not allow setting
+                        # duplicate extensions so for now this is not tested.
+                        raise pydantic_core.PydanticCustomError(
+                            'jose_jwk_x5c_malformed_issuer',
+                            'The "x5c" contains one or more malformed certificates.',
+                        )
+                    case _:
+                        raise NotImplementedError
+
         return self
 
     def as_public(self) -> 'JWKBase[K, O, U]':

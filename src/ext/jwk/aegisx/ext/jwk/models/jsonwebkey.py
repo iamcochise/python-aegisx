@@ -147,6 +147,51 @@ class JSONWebKey(
             return f
         return decorator_factory
 
+    @classmethod
+    def model_validate(cls, obj: dict[str, Any], **kwargs: Any):
+        pem = obj.pop('pem', None)
+        key = obj.pop('key', None)
+        if pem is not None:
+            obj.update(cls.__parser__.parse(pem) or {})
+        if key is not None:
+            # The "kty" value may be None if only a key instance is provided.
+            obj.update(cls.__parser__.parse(key) or {})
+        kty: Literal['AKP', 'EC', 'OKP', 'RSA', 'oct'] | None = obj.get('kty')
+        match kty:
+            case 'AKP':
+                adapter = pydantic.TypeAdapter(DilithiumPrivateKey | DilithiumPublicKey | KyberPrivateKey | KyberPublicKey)
+            case 'EC':
+                adapter = pydantic.TypeAdapter(EllipticCurvePrivateKey | EllipticCurvePublicKey)
+            case 'OKP':
+                adapter = pydantic.TypeAdapter(EdwardsCurvePrivateKey | EdwardsCurvePublicKey)
+            case 'RSA':
+                adapter = pydantic.TypeAdapter(RSAPrivateKey | RSAPublicKey)
+            case 'oct':
+                adapter = pydantic.TypeAdapter(SymmetricEncryptionKey | SymmetricSigningKey)
+            case None: # pragma: no cover
+                raise ValueError(f'The "kty" parameter is required.')
+        return cls(root=adapter.validate_python(obj, **kwargs))
+
+    @classmethod
+    def parse(
+        cls,
+        k: bytes | str | dict[str, Any] | Self,
+        parser: KeyParser | None = None,
+        alg: str | None = None
+    ) -> Self:
+        """Parses the input value `k` to a :class:`JSONWebKey` instance."""
+        parser = parser or cls.__parser__
+        if isinstance(k, bytes):
+            k = bytes.decode(k, 'utf-8')
+        if isinstance(k, str) and str.startswith(k := k.strip(), '{'):
+            k = cls.model_validate_json(k, by_alias=True)
+        elif isinstance(k, str) and (p := parser.parse(k)) is not None:
+            k = p
+        if isinstance(k, dict):
+            k = cls.model_validate({'alg': alg, **k}, by_alias=True)
+        assert isinstance(k, cls), repr(k)
+        return k
+
     def model_post_init(self, context: Any):
         if self.alg:
             self.alg.update_key(self)
@@ -245,56 +290,14 @@ class JSONWebKey(
         """Return ``True`` if the :attr:`alg` and :attr:`key_ops` claims are specified."""
         return bool(self.root.alg and self.root.key_ops)
 
-    @classmethod
-    def model_validate(cls, obj: dict[str, Any], **kwargs: Any):
-        pem = obj.pop('pem', None)
-        key = obj.pop('key', None)
-        if pem is not None:
-            obj.update(cls.__parser__.parse(pem) or {})
-        if key is not None:
-            # The "kty" value may be None if only a key instance is provided.
-            obj.update(cls.__parser__.parse(key) or {})
-        kty: Literal['AKP', 'EC', 'OKP', 'RSA', 'oct'] | None = obj.get('kty')
-        match kty:
-            case 'AKP':
-                adapter = pydantic.TypeAdapter(DilithiumPrivateKey | DilithiumPublicKey | KyberPrivateKey | KyberPublicKey)
-            case 'EC':
-                adapter = pydantic.TypeAdapter(EllipticCurvePrivateKey | EllipticCurvePublicKey)
-            case 'OKP':
-                adapter = pydantic.TypeAdapter(EdwardsCurvePrivateKey | EdwardsCurvePublicKey)
-            case 'RSA':
-                adapter = pydantic.TypeAdapter(RSAPrivateKey | RSAPublicKey)
-            case 'oct':
-                adapter = pydantic.TypeAdapter(SymmetricEncryptionKey | SymmetricSigningKey)
-            case None: # pragma: no cover
-                raise ValueError(f'The "kty" parameter is required.')
-        return cls(root=adapter.validate_python(obj, **kwargs))
-
-    @classmethod
-    def parse(
-        cls,
-        k: bytes | str | dict[str, Any] | Self,
-        parser: KeyParser | None = None,
-        alg: str | None = None
-    ) -> Self:
-        """Parses the input value `k` to a :class:`JSONWebKey` instance."""
-        parser = parser or cls.__parser__
-        if isinstance(k, bytes):
-            k = bytes.decode(k, 'utf-8')
-        if isinstance(k, str) and str.startswith(k := k.strip(), '{'):
-            k = cls.model_validate_json(k, by_alias=True)
-        elif isinstance(k, str) and (p := parser.parse(k)) is not None:
-            k = p
-        if isinstance(k, dict):
-            k = cls.model_validate({'alg': alg, **k}, by_alias=True)
-        assert isinstance(k, cls), repr(k)
-        return k
-
     def pem(self) -> bytes:
         """Return a byte-sequence holding the key in the PEM (PKCS #8) format,
         if applicable, otherwise raise :exc:`NotImplementedError`.
         """
         return self.root.pem()
+
+    def private_key(self):
+        return self.root.private_key()
 
     def raw(self) -> bytes:
         """Return a byte-sequence containing the raw private bytes. Available
