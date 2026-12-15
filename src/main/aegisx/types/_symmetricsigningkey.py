@@ -33,6 +33,9 @@ class SymmetricSigningKey:
         if not secrets.compare_digest(m, signature):
             raise InvalidSignature
 
+    def __bytes__(self):
+        return bytes(self.k)
+
     def __eq__(self, value: object) -> bool:
         if not isinstance(value, SymmetricSigningKey):
             return NotImplemented

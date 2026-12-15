@@ -49,7 +49,8 @@ def encode(
     signer: ISigner | None = ...,
     detached: bool = ...,
     header: JWSHeaderParameters | None = ...,
-    format: Literal['compact', 'flattened', 'general'] = ...
+    format: Literal['compact', 'flattened', 'general'] = ...,
+    unencoded: bool = ...
 ) -> bytes: ...
 
 
@@ -64,7 +65,8 @@ def encode(
     signer: ISigner | None = ...,
     detached: bool = ...,
     header: JWSHeaderParameters | None = ...,
-    format: Literal['compact', 'flattened', 'general'] = ...
+    format: Literal['compact', 'flattened', 'general'] = ...,
+    unencoded: bool = ...
 ) -> Awaitable[bytes]: ...
 
 
@@ -78,6 +80,7 @@ def encode(
     detached: bool = False,
     header: JWSHeaderParameters | None = ...,
     format: Literal['compact', 'flattened', 'general'] = ...,
+    unencoded: bool = False,
     sync: bool = True
 ) -> bytes | Awaitable[bytes]:
     ...

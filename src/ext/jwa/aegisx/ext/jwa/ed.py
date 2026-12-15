@@ -1,6 +1,10 @@
-from typing import Any, Literal
+from typing import Any
+from typing import Literal
+from typing import TYPE_CHECKING
 
 from .bases import SigningAlgorithm
+if TYPE_CHECKING:
+    from aegisx.ext.jwk import JSONWebKey
 
 
 class EdwardsCurveDSA(SigningAlgorithm):
@@ -16,6 +20,12 @@ class EdwardsCurveDSA(SigningAlgorithm):
         super().__init__(name)
         if crv:
             self.__curves__ = {crv}
+
+    def is_compatible(self, k: 'JSONWebKey'):
+        return any([
+            super().is_compatible(k),
+            str(k.alg) == 'EdDSA' and str(k.crv) == self.name 
+        ])
 
     def get_args(self) -> list[Any]:
         return []

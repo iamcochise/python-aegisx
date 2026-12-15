@@ -148,7 +148,6 @@ will pick up her part when she returns. Bob begins by creating a
     :start-after: # [start: bob-approves]
     :end-before: # [end: bob-approves]
 
-
 .. literalinclude:: ../../../../src/ext/jose/examples/test_jws_multisignature.py
     :language: python
     :dedent: 4
@@ -171,6 +170,64 @@ will pick up her part when she returns. Bob begins by creating a
     :caption: Alice returns
     :start-after: # [start: alice-returns]
     :end-before: # [end: alice-returns]
+
+Supported algorithms
+====================
+The :mod:`aegisx.ext.jose` implementation of JOSE supports the following signing and
+encryption algorithms:
+
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| **Algorithm**                     | **Description**                               | **Version**   | **Purpose**               |
++===================================+===============================================+===============+===========================+
+| ``HS256``                         | HMAC using SHA-256                            | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``HS384``                         | HMAC using SHA-384                            | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``HS512``                         | HMAC using SHA-512                            | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``RS256``                         | RSA with PKCS #1 1.5 and SHA-256              | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``RS384``                         | RSA with PKCS #1 1.5 and SHA-384              | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``RS512``                         | RSA with PKCS #1 1.5 and SHA-512              | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``PS256``                         | RSA with PSS and SHA-256                      | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``PS384``                         | RSA with PSS and SHA-384                      | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``PS512``                         | RSA with PSS and SHA-512                      | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ES256``                         | ECDSA using P-256 and SHA-256                 | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ES384``                         | ECDSA using P-384 and SHA-384                 | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ES512``                         | ECDSA using P-521 and SHA-512                 | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ES256K``                        | ECDSA using P-256K and SHA-256                | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``EdDSA``                         | ECDSA using Ed448 or Ed25519                  | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``Ed448``                         | ECDSA using Ed448                             | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``Ed25519``                       | ECDSA using Ed25519                           | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ML-DSA-44``                     | ML-DSA-44 as described in US NIST FIPS 204    | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ML-DSA-65``                     | ML-DSA-65 as described in US NIST FIPS 204    | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``ML-DSA-87``                     | ML-DSA-87 as described in US NIST FIPS 204    | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| **Non-standard algorithms**                                                                                                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``BS256``                         | ECDSA using ``brainpoolP256r1`` and SHA-256   | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``BS384``                         | ECDSA using ``brainpoolP384r1`` and SHA-384   | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``BS512``                         | ECDSA using ``brainpoolP512r1`` and SHA-512   | 1.0.0         | Signing                   |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
+| ``Sr25519``                       | Schnorr-signatures with Ristretto-compressed  | 1.0.0         | Signing                   |
+|                                   | Curve25519                                    |               |                           |
++-----------------------------------+-----------------------------------------------+---------------+---------------------------+
 
 
 Public API
@@ -257,6 +314,7 @@ def encode(
     detached: bool = False,
     header: JWSHeaderParameters | None = None,
     format: Literal['compact', 'flattened', 'general'] = 'compact',
+    unencoded: bool = False,
     sync: bool = True
 ) -> bytes | Awaitable[bytes]:
     """Sign and encode `payload` to a JSON Web Signature (JWS) using
@@ -286,6 +344,11 @@ def encode(
     If `detached` is ``True``, then a JWS with a detached payload is created
     and the ``payload`` member is absent from the result.
 
+    When the `unencoded` parameter is ``True``, the JWS payload is not encoded
+    to urlsafe base64. Instead, the `payload` parameter is enclosed as-is in
+    the resulting token. This is the implementation of :rfc:`7797`, setting
+    the ``b64`` header parameter to ``True`` and marking it as critical.
+
     Async callers may invoke :func:`encode()` by setting the `sync` argument
     to ``False``.
     """
@@ -298,6 +361,8 @@ def encode(
         .with_serialization(format)
     if detached:
         builder = builder.detach()
+    if unencoded:
+        builder = builder.unencoded()
     return builder.build(
         signer=signer or jwk.JSONWebKeySigner(k),
         sync=sync

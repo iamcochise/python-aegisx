@@ -63,45 +63,22 @@ class SignatureBuilder(Generic[T]):
         sig = self._factory.new(
             key=signer.signing_key(),
             alg=self._algorithm,
+            protected=dict(self.get_protected_parameters()),
             content_type=self._media_type,
             envelope_type=self._jose_type,
             unprotected=self._unprotected
         )
-        p = self._payload
-        if self._encode:
-            p = b64encode(p)
+        p = self.encode_payload(self._payload)
         m = sig.signing_input(p)
+        e = self.jws()
         return (
-            self.sign_sync(sig, message=m)
+            self.sign_sync(e, sig, message=m)
             if sync is not False else
-            self.sign_async(sig, message=m)
+            self.sign_async(e, sig, message=m)
         )
 
-    def serialize(self, jws: MultiSignature) -> bytes:
-        match (self._serialization or 'compact'):
-            case 'compact':
-                t = jws.compact()
-            case 'flattened':
-                t = jws.flattened().encode('utf-8')
-            case 'general':
-                t = jws.general().encode('utf-8')
-        return t
-
-    def sign_sync(self, sig: Signature, message: bytes) -> bytes:
-        assert self._signer
-        assert isinstance(self._payload, bytes)
-        sig.signature = Base64(self._signer.sign(message, alg=self._algorithm))
-        envelope = MultiSignature.new(payload=self.get_payload())
-        envelope.add_signature(sig)
-        return self.serialize(envelope)
-
-    async def sign_async(self, sig: Signature, message: bytes) -> bytes:
-        assert self._signer
-        assert isinstance(self._payload, bytes)
-        sig.signature = Base64(await self._signer.sign(message, alg=self._algorithm, sync=False))
-        envelope = MultiSignature.new(payload=self.get_payload())
-        envelope.add_signature(sig)
-        return self.serialize(envelope)
+    def encode_payload(self, payload: bytes):
+        return b64encode(payload) if self._encode else payload
 
     def compact(self):
         self._serialization = 'compact'
@@ -121,14 +98,9 @@ class SignatureBuilder(Generic[T]):
 
     def jws(self) -> MultiSignature:
         assert isinstance(self._payload, bytes)
-        jws = MultiSignature.new({'payload': self._payload})
-        headers: JWSHeaderParameters = {}
-        if self._media_type:
-            headers['cty'] = self._media_type
-        if self._serialization in {'flattened', 'general'}:
-            headers['typ'] = JOSEMediaType.fromstring('jose+json')
+        jws = MultiSignature.new({'payload': self.get_payload()})
         return jws\
-            .with_headers(headers)\
+            .with_headers(self.get_protected_parameters())\
             .with_serialization(self._serialization or 'compact')
 
     def general(self):
@@ -140,10 +112,50 @@ class SignatureBuilder(Generic[T]):
             raise NotImplementedError
         return self._payload if not self._detached else None
 
+    def get_protected_parameters(self) -> JWSHeaderParameters:
+        params: JWSHeaderParameters = {}
+        if self._media_type:
+            params['cty'] = self._media_type
+        if self._serialization in {'flattened', 'general'}:
+            params['typ'] = JOSEMediaType.fromstring('jose+json')
+        if not self._encode:
+            params['b64'] = False
+            crit = params.setdefault('crit', set())
+            crit.add('b64')
+        return params
+
+    def serialize(self, jws: MultiSignature) -> bytes:
+        match (self._serialization or 'compact'):
+            case 'compact':
+                t = jws.compact()
+            case 'flattened':
+                t = jws.flattened().encode('utf-8')
+            case 'general':
+                t = jws.general().encode('utf-8')
+        return t
+
+    def sign_sync(self, envelope: MultiSignature, sig: Signature, message: bytes) -> bytes:
+        assert self._signer
+        assert isinstance(self._payload, bytes)
+        sig.signature = Base64(self._signer.sign(message, alg=self._algorithm))
+        envelope.add_signature(sig)
+        return self.serialize(envelope)
+
+    async def sign_async(self, envelope: MultiSignature, sig: Signature, message: bytes) -> bytes:
+        assert self._signer
+        assert isinstance(self._payload, bytes)
+        sig.signature = Base64(await self._signer.sign(message, alg=self._algorithm, sync=False))
+        envelope.add_signature(sig)
+        return self.serialize(envelope)
+
     def with_algorithm(self, alg: str | JSONWebAlgorithm | None):
         if isinstance(alg, str):
             alg = JSONWebAlgorithm.get(alg)
         self._algorithm = alg
+        return self
+
+    def unencoded(self) -> Self:
+        self._encode = False
         return self
 
     def with_payload(
