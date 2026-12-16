@@ -8,7 +8,7 @@ from cryptography import x509
 
 from aegisx.x509.utils import create_certificate
 from aegisx.ext import jwk
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKey
 
 
 def test_parse_jwk_x5c(

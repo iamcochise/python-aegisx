@@ -150,18 +150,6 @@ Deviations
 ==========
 The :mod:`aegisx.ext.jwk` package deviates from the standard with regards to the following:
 
-- A JSON Web Key (JWK) object may include a non-standard ``tsa`` parameter.
-  The ``tsa`` value is a two-dimensional JSON array of string arrays
-  (`string[][]`), where each inner array contains at least one string. The
-  first string in each inner array is a standard Base64-encoded (:rfc:`4648`
-  Section 4, not base64url-encoded) DER-encoded :rfc:`3161` Time-Stamp Token
-  (TST) whose ``messageImprint`` is the SHA-256 digest of the canonical
-  rfc:`7638` JWK JSON object. Any subsequent strings in the inner array are
-  standard Base64-encoded (:rfc:`4648` Section 4) DER-encoded PKIX (:rfc:`5280`)
-  X.509 certificates forming the TSA's certificate chain used to verify the
-  Time-Stamp Token (with each subsequent certificate certifying the
-  preceding one). If the ``tsa`` claim contains multiple TSTs, they MUST NOT
-  be issued by CAs in the same security domain.
 - :rfc:`7517` (Section 4.3) states that the ``use`` and ``key_ops`` parameters
   SHOULD NOT be used together, and that if both are used, the information
   they convey MUST be consistent. This implementation permits both
@@ -177,246 +165,22 @@ The :mod:`aegisx.ext.jwk` package deviates from the standard with regards to the
   the ``alg`` parameter is present, it MUST be compatible with both ``use`` and
   ``key_ops``. This also applies to the ``kty`` and ``crv`` parameters.
 """
-from typing import Any
-from typing import Awaitable
-from typing import Callable
-from typing import Iterable
-from typing import Literal
+from ._certificatesigner import *
+from ._jsonwebkeysigner import *
+from ._generation import *
+from ._parsing import *
 
-from .builder import JSONWebKeyBuilder
-from .models import JSONWebKey
-from .models import JSONWebKeySet
-from .parser import KeyParser
-from .types import RSAKeyLength
-from .types import ForbiddenKeyOperation
-from .types import ForbiddenKeyUse
-from .types import InvalidSignature
-from .types import KeyOperationType
-from ._certificatesigner import CertificateSigner
-from ._jsonwebkeysigner import JSONWebKeySigner
-from . import models
-from . import types
 
 __all__: list[str] = [
     'CertificateSigner',
-    'ForbiddenKeyOperation',
-    'ForbiddenKeyUse',
-    'InvalidSignature',
-    'JSONWebKey',
-    'JSONWebKeySet',
-    'JSONWebKeyBuilder',
     'JSONWebKeySigner',
-    'KeyOperationType',
-    'KeyParser',
+    'parse',
     'dilithium',
     'ec',
-    'parse',
-    'models',
+    'hpke',
     'rsa',
     'symmetric',
-    'types'
 ]
 
 
-def parse(k: bytes | str | dict[str, Any], parser: KeyParser | None = None):
-    """Parse a (JSON-encoded) JSON Web Key into a :class:`JSONWebKey`
-    instance.
-    """
-    return JSONWebKey.parse(k)
 
-
-def rsa(
-    length: RSAKeyLength = 2048,
-    use: Literal['sig', 'enc', None] = None,
-    builder: Callable[[], JSONWebKeyBuilder] | None = None,
-    kid: str | None = None,
-    key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
-    max_age: int | None = None,
-    alg: str | None = None,
-    sync: bool = True
-) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
-    """Generate an RSA JSON Web Key (JWK).
-
-    :param length: Key size in bits for the RSA key pair. Defaults to ``2048``.
-    :param use: Optional intended public key use (``'sig'`` for signature
-        or ``'enc'`` for encryption).
-    :param builder: Optional factory callable returning a
-        :class:`JSONWebKeyBuilder` instance. When ``None``,
-        :class:`JSONWebKeyBuilder` is instantiated directly.
-    :param kid: Optional key identifier (``kid``) to assign to the JWK.
-    :param key_ops: Optional intended key operation (``'sign'``, ``'verify'``,
-        ``'unwrapKey'``, or ``'wrapKey'``).
-    :param sync: Whether to build the key synchronously. If ``False``, an
-        awaitable is returned instead.
-    :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
-        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
-    """
-    kb = builder() if builder is not None else JSONWebKeyBuilder()
-    return _generate(
-        builder=kb.rsa(length=length),
-        alg=alg,
-        kid=kid,
-        use=use,
-        key_ops=key_ops,
-        max_age=max_age,
-        sync=sync
-    )
-
-
-def ec(
-    crv: str = 'P-256',
-    use: Literal['sig', 'enc', None] = None,
-    builder: Callable[[], JSONWebKeyBuilder] | None = None,
-    kid: str | None = None,
-    key_ops: Iterable[Literal['sign', 'verify', 'unwrapKey', 'wrapKey']] | None = None,
-    max_age: int | None = None,
-    alg: str | None = None,
-    sync: bool = True
-) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
-    """Generate an Elliptic Curve JSON Web Key (JWK).
-
-    :param crv: Specifies the curve and defaults to ``P-256``.
-    :param use: Optional intended public key use (``'sig'`` for signature
-        or ``'enc'`` for encryption).
-    :param builder: Optional factory callable returning a
-        :class:`JSONWebKeyBuilder` instance. When ``None``,
-        :class:`JSONWebKeyBuilder` is instantiated directly.
-    :param kid: Optional key identifier (``kid``) to assign to the JWK.
-    :param key_ops: Optional intended key operation (``'sign'``, ``'verify'``,
-        ``'unwrapKey'``, or ``'wrapKey'``).
-    :param sync: Whether to build the key synchronously. If ``False``, an
-        awaitable is returned instead.
-    :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
-        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
-    """
-    kb = builder() if builder is not None else JSONWebKeyBuilder()
-    return _generate(
-        builder=kb.ec(crv),
-        alg=alg,
-        kid=kid,
-        use=use,
-        key_ops=key_ops,
-        max_age=max_age,
-        sync=sync
-    )
-
-def symmetric(
-    length: int,
-    use: Literal['sig', 'enc'],
-    builder: Callable[[], JSONWebKeyBuilder] | None = None,
-    kid: str | None = None,
-    key_ops: Iterable[Literal['sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey']] | None = None,
-    max_age: int | None = None,
-    alg: str | None = None,
-    sync: bool = True
-) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
-    """Generate a symmetric JSON Web Key (JWK).
-
-    :param length: specifies the key size in bits.
-    :param use: Intended key use (``'sig'`` for signature
-        or ``'enc'`` for encryption).
-    :param builder: Optional factory callable returning a
-        :class:`JSONWebKeyBuilder` instance. When ``None``,
-        :class:`JSONWebKeyBuilder` is instantiated directly.
-    :param kid: Optional key identifier (``kid``) to assign to the JWK.
-    :param key_ops: Optional intended key operation (``'sign'``, ``'verify'``,
-        ``encrypt``, ``decrypt``, ``'unwrapKey'``, or ``'wrapKey'``).
-    :param sync: Whether to build the key synchronously. If ``False``, an
-        awaitable is returned instead.
-    :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
-        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
-    """
-    kb = builder() if builder is not None else JSONWebKeyBuilder()
-    return _generate(
-        builder=kb.symmetric(length),
-        alg=alg,
-        kid=kid,
-        use=use,
-        key_ops=key_ops,
-        max_age=max_age,
-        sync=sync
-    )
-
-
-def dilithium(
-    alg: Literal['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'],
-    builder: Callable[[], JSONWebKeyBuilder] | None = None,
-    kid: str | None = None,
-    key_ops: Iterable[Literal['sign', 'verify']] | None = None,
-    max_age: int | None = None,
-    sync: bool = True
-) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
-    """Generate an ML-DSA JSON Web Key (JWK).
-
-    :param alg: specifies the key type (one of ``ML-DSA-44``, ``ML-DSA-65`` or ``ML-DSA-87``).
-    :param builder: Optional factory callable returning a
-        :class:`JSONWebKeyBuilder` instance. When ``None``,
-        :class:`JSONWebKeyBuilder` is instantiated directly.
-    :param kid: Optional key identifier (``kid``) to assign to the JWK.
-    :param key_ops: Optional intended key operation (``'sign'`` or ``'verify'``).
-    :param sync: Whether to build the key synchronously. If ``False``, an
-        awaitable is returned instead.
-    :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
-        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
-    """
-    kb = builder() if builder is not None else JSONWebKeyBuilder()
-    return _generate(
-        builder=kb.dilithium(alg),
-        kid=kid,
-        key_ops=key_ops,
-        max_age=max_age,
-        sync=sync
-    )
-
-
-def hpke(
-    alg: str,
-    builder: Callable[[], JSONWebKeyBuilder] | None = None,
-    kid: str | None = None,
-    max_age: int | None = None,
-    *,
-    sync: bool = True,
-) -> models.JSONWebKey | Awaitable[models.JSONWebKey]:
-    """Generate an ML-KEM JSON Web Key (JWK).
-
-    :param p: specifies the parameter set.
-    :param alg: specifies the algorithm to use with the key.
-    :param builder: Optional factory callable returning a
-        :class:`JSONWebKeyBuilder` instance. When ``None``,
-        :class:`JSONWebKeyBuilder` is instantiated directly.
-    :param kid: Optional key identifier (``kid``) to assign to the JWK.
-    :param sync: Whether to build the key synchronously. If ``False``, an
-        awaitable is returned instead.
-    :param max_age: The maximum number of seconds until which the key expires.
-    :return: The generated :class:`~aegisx.ext.jwk.JSONWebKey`, or an
-        :class:`~typing.Awaitable` resolving to it when ``sync`` is ``False``.
-    """
-    kb = builder() if builder is not None else JSONWebKeyBuilder()
-    return _generate(
-        builder=kb.hpke(alg),
-        kid=kid,
-        max_age=max_age,
-        sync=sync
-    )
-
-
-def _generate(
-    builder: JSONWebKeyBuilder,
-    kid: str | None = None,
-    use: Literal['sig', 'enc', None] = None,
-    key_ops: Iterable[str] | None = None,
-    max_age: int | None = None,
-    sync: bool = True,
-    alg: str | None = None
-):
-    builder = builder\
-        .alg(alg)\
-        .use(use)\
-        .kid(kid)\
-        .max_age(max_age)\
-        .with_key_ops(key_ops) # type: ignore
-    return builder.build_sync() if sync else builder.build()

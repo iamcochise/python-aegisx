@@ -4,6 +4,7 @@ from typing import Callable
 import pytest
 
 from aegisx.ext import jwk
+from aegisx.ext.jwk.models import JSONWebKey
 from aegisx.ext.jwk.parser import KeyParser
 
 
@@ -18,12 +19,12 @@ from aegisx.ext.jwk.parser import KeyParser
     jwk.ec('X448'),
     jwk.ec('X25519'),
 ])
-def test_serialize_to_pem(k1: jwk.JSONWebKey):
-    k2 = jwk.JSONWebKey.parse(k1.pem())
+def test_serialize_to_pem(k1: JSONWebKey):
+    k2 = JSONWebKey.parse(k1.pem())
     assert k2.thumbprint() == k1.thumbprint()
     if not k1.is_symmetric():
         k3 = k1.as_public()
-        k4 = jwk.JSONWebKey.model_validate({'pem': k3.pem()})
+        k4 = JSONWebKey.model_validate({'pem': k3.pem()})
         assert k3.thumbprint() == k4.thumbprint()
 
 
@@ -39,7 +40,7 @@ def test_serialize_to_pem(k1: jwk.JSONWebKey):
     (jwk.ec('X448'), 'X448'),
     (jwk.ec('X25519'), 'X25519'),
 ])
-def test_curve_name_is_properly_serialized(k: jwk.JSONWebKey, crv: str):
+def test_curve_name_is_properly_serialized(k: JSONWebKey, crv: str):
     d = k.dump()
     assert str(d.get('crv')) == crv
 
@@ -60,12 +61,12 @@ def test_curve_name_is_properly_serialized(k: jwk.JSONWebKey, crv: str):
     jwk.symmetric(32, use='sig'),
     jwk.symmetric(32, use='enc'),
 ])
-def test_serialize_to_json(k1: jwk.JSONWebKey):
+def test_serialize_to_json(k1: JSONWebKey):
     k2 = jwk.parse(k1.dumps())
     assert k2.thumbprint() == k1.thumbprint()
     if not k1.is_symmetric():
         k3 = k1.as_public()
-        k4 = jwk.JSONWebKey.parse(k3.dumps())
+        k4 = JSONWebKey.parse(k3.dumps())
         assert k3.thumbprint() == k4.thumbprint()
 
 
@@ -80,13 +81,13 @@ def test_serialize_to_json(k1: jwk.JSONWebKey):
     jwk.ec('X448'),
     jwk.ec('X25519'),
 ])
-@pytest.mark.parametrize("f", [jwk.JSONWebKey.dumps, jwk.JSONWebKey.pem])
+@pytest.mark.parametrize("f", [JSONWebKey.dumps, JSONWebKey.pem])
 def test_keyparser(
-    f: Callable[[jwk.JSONWebKey], str | bytes],
-    k1: jwk.JSONWebKey
+    f: Callable[[JSONWebKey], str | bytes],
+    k1: JSONWebKey
 ):
     parser = KeyParser()
-    k2 = jwk.JSONWebKey.model_validate(parser.parse(f(k1)) or {})
+    k2 = JSONWebKey.model_validate(parser.parse(f(k1)) or {})
     assert k2 is not None
     assert k2.thumbprint() == k1.thumbprint()
 
@@ -95,11 +96,11 @@ def test_keyparser(
     jwk.hpke('HPKE-9-KE'), # ML-KEM-768
     jwk.hpke('HPKE-10-KE'), # ML-KEM-1024
 ])
-def test_serialize_to_pem_hpke(k1: jwk.JSONWebKey):
+def test_serialize_to_pem_hpke(k1: JSONWebKey):
     assert k1.alg
-    k2 = jwk.JSONWebKey.parse(k1.pem(), alg=str(k1.alg))
+    k2 = JSONWebKey.parse(k1.pem(), alg=str(k1.alg))
     assert k2.thumbprint() == k1.thumbprint()
     if not k1.is_symmetric():
         k3 = k1.as_public()
-        k4 = jwk.JSONWebKey.parse(k3.pem(), alg=str(k3.alg))
+        k4 = JSONWebKey.parse(k3.pem(), alg=str(k3.alg))
         assert k3.thumbprint() == k4.thumbprint()

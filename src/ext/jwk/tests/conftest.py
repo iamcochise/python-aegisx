@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives import serialization
 
 from aegisx.ext import jwk
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKey
 from aegisx.ext.jwk.testing.fixtures import *
 
 

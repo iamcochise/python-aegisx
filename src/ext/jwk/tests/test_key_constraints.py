@@ -1,10 +1,10 @@
 import pydantic
 import pytest
 
-from aegisx.ext.jwk import JSONWebKey
-from aegisx.ext.jwk import JSONWebKeySet
-from aegisx.ext.jwk import ForbiddenKeyOperation
-from aegisx.ext.jwk import ForbiddenKeyUse
+from aegisx.ext.jwk.models import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKeySet
+from aegisx.ext.jwk.types import ForbiddenKeyOperation
+from aegisx.ext.jwk.types import ForbiddenKeyUse
 
 
 @pytest.mark.parametrize(

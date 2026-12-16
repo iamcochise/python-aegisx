@@ -1,5 +1,5 @@
 from aegisx.types import SymmetricSigningKey
-from aegisx.ext.jwk import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKeySet
 
 
 def test_symmetric_key_is_not_public(jwks: JSONWebKeySet):

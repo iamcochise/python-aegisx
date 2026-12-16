@@ -1,4 +1,4 @@
-from aegisx.ext.jwk import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKeySet
 
 
 def test_raw_returns_k(jwks: JSONWebKeySet):

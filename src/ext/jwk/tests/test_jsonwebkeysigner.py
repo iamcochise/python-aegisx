@@ -4,8 +4,8 @@ import pytest
 
 from aegisx.bases import Algorithm
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKeySet
 from aegisx.ext.jwk import JSONWebKeySigner
+from aegisx.ext.jwk.models import JSONWebKeySet
 
 
 

@@ -6,7 +6,13 @@ from aegisx.ext.jwa import ECDSA
 from .models import JSONWebKey
 
 
+__all__: list[str] = ['CertificateSigner']
+
+
 class CertificateSigner(BaseCertificateSigner[JSONWebKey, JSONWebAlgorithm]):
+    """The :class:`~aegisx.ext.jwk.CertificateSigner` provides an interface to sign
+    :class:`cryptography.x509.Certificate` objects using a JWK.
+    """
 
     def __init__(self, k: JSONWebKey):
         if k.is_symmetric(): # pragma: no cover

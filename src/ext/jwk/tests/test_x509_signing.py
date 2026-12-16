@@ -3,8 +3,8 @@ import pytest
 from aegisx.x509.utils import create_certificate
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import CertificateSigner
-from aegisx.ext.jwk import JSONWebKeySet
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKey
 
 
 ALGORITHMS = [

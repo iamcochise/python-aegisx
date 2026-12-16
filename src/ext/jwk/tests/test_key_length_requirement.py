@@ -5,6 +5,7 @@ import pydantic
 import pytest
 
 from aegisx.ext import jwk
+from aegisx.ext.jwk.models import JSONWebKey
 
 
 @pytest.mark.parametrize("alg,l,func,kwargs", [
@@ -41,7 +42,7 @@ from aegisx.ext import jwk
 def test_key_length_is_enforced_with_algorithm(
     alg: str,
     l: int,
-    func: Callable[..., jwk.JSONWebKey],
+    func: Callable[..., JSONWebKey],
     kwargs: Any
 ):
     with pytest.raises(pydantic.ValidationError):
@@ -73,7 +74,7 @@ def test_key_length_is_enforced_with_algorithm(
 def test_valid_key_length(
     alg: str,
     l: int,
-    func: Callable[..., jwk.JSONWebKey],
+    func: Callable[..., JSONWebKey],
     kwargs: Any
 ):
     func(length=l, alg=alg, **kwargs)

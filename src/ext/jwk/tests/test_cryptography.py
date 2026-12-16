@@ -1,7 +1,7 @@
 import pytest
 
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKeySet
 from aegisx.ext.jwk.types import ForbiddenKeyOperation
 from aegisx.ext.jwk.types import ForbiddenKeyUse
 

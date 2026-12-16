@@ -7,6 +7,9 @@ if TYPE_CHECKING:
     from .models import JSONWebKey
 
 
+__all__: list[str] = ['JSONWebKeySigner']
+
+
 class JSONWebKeySigner:
 
     def __init__(self, k: 'JSONWebKey') -> None:

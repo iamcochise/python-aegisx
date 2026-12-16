@@ -5,10 +5,10 @@ from libcanonical.types import Base64
 from libcanonical.utils.encoding import b64decode_json
 
 from aegisx.ext import jwk
-from aegisx.ext.jose.models import JWSProtectedHeader
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKeySet
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKey
+from aegisx.ext.jose.models import JWSProtectedHeader
 
 
 class TestJSONWebKeySetInterface:
