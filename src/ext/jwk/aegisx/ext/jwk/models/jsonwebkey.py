@@ -12,7 +12,7 @@ from types import UnionType
 import pydantic
 
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk.parser import KeyParser
+from aegisx.ext.jwk.utils import KeyParser
 from aegisx.ext.jwk.types import ForbiddenKeyOperation
 from aegisx.ext.jwk.types import ForbiddenKeyUse
 from aegisx.ext.jwk.types import KeyOperationType
@@ -53,6 +53,10 @@ class JSONWebKey(
         ]
     ]
 ):
+    """The :class:`~aegisx.ext.jwk.models.JSONWebKey` object is the central
+    entity in the :mod:`aegisx.ext.jwk` package. It represents a set of valid
+    claims composing a JSON Web Key (JWK).
+    """
     __module__: str = 'aegisx.ext.jwk'
     __parser__: ClassVar[KeyParser] = KeyParser()
     RSA: ClassVar[UnionType] = RSAPrivateKey | RSAPublicKey

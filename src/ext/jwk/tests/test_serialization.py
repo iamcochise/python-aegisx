@@ -4,8 +4,8 @@ from typing import Callable
 import pytest
 
 from aegisx.ext import jwk
+from aegisx.ext.jwk.utils import KeyParser
 from aegisx.ext.jwk.models import JSONWebKey
-from aegisx.ext.jwk.parser import KeyParser
 
 
 @pytest.mark.parametrize("k1", [

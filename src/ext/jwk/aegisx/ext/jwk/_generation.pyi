@@ -6,7 +6,7 @@ from typing import Literal
 
 from .models import JSONWebKey
 from .types import RSAKeyLength
-from .builder import JSONWebKeyBuilder
+from ._builder import JSONWebKeyBuilder
 
 
 __all__: list[str] = [

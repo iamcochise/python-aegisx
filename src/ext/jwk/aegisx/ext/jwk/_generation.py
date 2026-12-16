@@ -3,7 +3,7 @@ from typing import Callable
 from typing import Iterable
 from typing import Literal
 
-from .builder import JSONWebKeyBuilder
+from ._builder import JSONWebKeyBuilder
 from .models import JSONWebKey
 from .types import RSAKeyLength
 

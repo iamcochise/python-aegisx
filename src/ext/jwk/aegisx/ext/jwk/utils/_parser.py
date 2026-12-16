@@ -30,6 +30,9 @@ from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 
 
+__all__: list[str] = ['KeyParser']
+
+
 class KeyParser:
     """Implements an interface to convert :mod:`cryptography` key
     objects, and those of other supported packages, to a JSON Web

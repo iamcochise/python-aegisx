@@ -10,8 +10,9 @@ __all__: list[str] = ['CertificateSigner']
 
 
 class CertificateSigner(BaseCertificateSigner[JSONWebKey, JSONWebAlgorithm]):
-    """The :class:`~aegisx.ext.jwk.CertificateSigner` provides an interface to sign
-    :class:`cryptography.x509.Certificate` objects using a JWK.
+    """The :class:`~aegisx.ext.jwk.CertificateSigner` provides an interface
+    to sign :class:`cryptography.x509.Certificate` objects using an asymmetric,
+    private :class:`~aegisx.ext.jwk.models.JSONWebKey`.
     """
 
     def __init__(self, k: JSONWebKey):

@@ -1,7 +1,7 @@
 from typing import Any
 
 from .models import JSONWebKey
-from .parser import KeyParser
+from .utils import KeyParser
 
 
 __all__: list[str] = [
