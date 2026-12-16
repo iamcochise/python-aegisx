@@ -7,7 +7,6 @@ from typing import Self
 from typing import TypeVar
 from typing import ParamSpec
 from typing import Union
-from typing import TYPE_CHECKING
 from types import UnionType
 
 import pydantic
