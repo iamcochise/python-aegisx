@@ -7,11 +7,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mldsa
 from libcanonical.types import Base64
 
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class DilithiumPublicKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['AKP'],
         Literal['sign', 'verify'],
         Literal['sig']

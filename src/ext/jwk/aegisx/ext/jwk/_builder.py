@@ -121,7 +121,7 @@ class JSONWebKeyBuilder:
         return self.crv(crv)
 
     def hpke(self, alg: str):
-        """Configure the builder to generate an AKP key for the given algorithm."""
+        """Configure the builder to generate a key for the given algorithm."""
         hpke = JSONWebAlgorithm.get(alg)
         assert isinstance(hpke, HPKE)
         self._alg = alg

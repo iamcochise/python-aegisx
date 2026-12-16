@@ -8,13 +8,11 @@ from typing import TypeVar
 
 import pydantic
 import pydantic_core
-from cryptography.exceptions import InvalidSignature
 from libcanonical.types import Base64
 from libcanonical.types import HTTPSResourceLocator
 from libcanonical.types import NumericDate
 from libcanonical.utils.encoding import b64encode
 
-from aegisx.bases import Algorithm
 from aegisx.types import X509Certificate
 from aegisx.types import InvalidCertificateChain
 from aegisx.x509 import CertificateChainValidator
@@ -30,7 +28,7 @@ O = TypeVar('O', bound=KeyOperationType)
 U = TypeVar('U', bound=KeyUseType, default=Literal['sig', 'enc'])
 
 
-class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
+class JSONWebKeyType(pydantic.BaseModel, Generic[K, O, U]):
     __thumbprint_claims__: ClassVar[list[str]]
     __algorithms__: ClassVar[list[str]]
     __public__: ClassVar[bool]
@@ -213,14 +211,6 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         )
     )
 
-    @property
-    def private(self):
-        return self.private_key()
-
-    @property
-    def public(self):
-        return self.public_key()
-
     @pydantic.model_validator(mode='after')
     def _validate_use_matches_key_ops(self):
         if self.use is None or self.key_ops.use is None:
@@ -344,8 +334,15 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
 
         return self
 
-    def as_public(self) -> 'JWKBase[K, O, U]':
+    def as_public(self) -> 'JSONWebKeyType[K, O, U]':
         raise NotImplementedError
+
+    def get_key_implementation(self) -> Any:
+        match self.is_public():
+            case True:
+                return self.public_key()
+            case False:
+                return self.private_key()
 
     def is_private(self) -> bool:
         return not self.is_public()
@@ -372,16 +369,6 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
     def raw(self) -> bytes:
         raise NotImplementedError
 
-    def sign(
-        self,
-        message: bytes,
-        *,
-        alg: Algorithm
-    ) -> bytes:
-        return alg.postprocess_signature(
-            self.private.sign(alg.preprocess_payload(message), *alg)
-        )
-
     def thumbprint(
         self,
         using: ThumbprintHashAlgorithm = 'sha256'
@@ -402,24 +389,8 @@ class JWKBase(pydantic.BaseModel, Generic[K, O, U]):
         h.update(c.encode('utf-8'))
         return b64encode(h.digest(), encoder=str)
 
-    def verify(
-        self,
-        signature: bytes,
-        payload: bytes,
-        alg: Algorithm
-    ) -> bool:
-        """Verifies that ``signature`` is valid for the given ``payload`` and
-        this :class:`JSONWebKey`.
-        """
-        try:
-            self.public.verify(signature, payload, *alg)
-        except InvalidSignature:
-            return False
-        else:
-            return True
-
     def __eq__(self, other: Any):
-        if not isinstance(other, JWKBase):
+        if not isinstance(other, JSONWebKeyType):
             return NotImplemented
         return self.thumbprint('sha256') == other.thumbprint('sha256')
 

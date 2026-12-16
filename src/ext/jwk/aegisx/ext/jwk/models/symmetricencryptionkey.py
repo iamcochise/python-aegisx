@@ -4,11 +4,11 @@ import pydantic
 from libcanonical.types import Base64
 
 from aegisx.types import SymmetricEncryptionKey as SymmetricEncryptionKeyImpl
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class SymmetricEncryptionKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['oct'],
         Literal['encrypt', 'decrypt'],
         Literal['enc']

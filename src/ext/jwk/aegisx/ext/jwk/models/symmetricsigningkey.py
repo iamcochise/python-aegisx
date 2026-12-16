@@ -6,11 +6,11 @@ from libcanonical.types import Base64
 
 from aegisx.types import SymmetricSigningKey as SymmetricSigningKeyImpl
 from ..types import KeyOperationSet
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class SymmetricSigningKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['oct'],
         Literal['sign', 'verify'],
         Literal['sig']
@@ -33,6 +33,9 @@ class SymmetricSigningKey(
         self.use = 'sig'
         self.key_ops = KeyOperationSet({'sign', 'verify'})
         return self
+
+    def get_key_implementation(self) -> Any:
+        return self.private_key()
 
     def is_public(self) -> bool:
         return False

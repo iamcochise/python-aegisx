@@ -6,11 +6,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import mlkem
 from libcanonical.types import Base64
 
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class KyberPublicKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['AKP'],
         Literal['wrapKey', 'unwrapKey'],
         Literal['enc']

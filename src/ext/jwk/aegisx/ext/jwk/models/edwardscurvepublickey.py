@@ -10,11 +10,11 @@ from libcanonical.types import Base64
 
 from aegisx.types import EllipticCurve
 from aegisx.types import RistrettoPublicKey
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class EdwardsCurvePublicKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['OKP'],
         Literal['sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey'],
         Literal['sig', 'enc']

@@ -7,6 +7,7 @@ from typing import Self
 from typing import TypeVar
 from typing import ParamSpec
 from typing import Union
+from typing import TYPE_CHECKING
 from types import UnionType
 
 import pydantic
@@ -29,6 +30,7 @@ from .rsaprivatekey import RSAPrivateKey
 from .rsapublickey import RSAPublicKey
 from .symmetricencryptionkey import SymmetricEncryptionKey
 from .symmetricsigningkey import SymmetricSigningKey
+from .._jsonwebkeybackend import JSONWebKeyBackend
 
 
 T = TypeVar('T')
@@ -65,11 +67,16 @@ class JSONWebKey(
     AKP: ClassVar[UnionType] = DilithiumPrivateKey | DilithiumPublicKey
     OCT: ClassVar[UnionType] = SymmetricSigningKey | SymmetricEncryptionKey
     supported_key_types: ClassVar[set[str]] = {'AKP', 'EC', 'OKP', 'RSA', 'oct'}
+    _backend: JSONWebKeyBackend = pydantic.PrivateAttr(default_factory=JSONWebKeyBackend)
 
     @property
     def alg(self):
         """Return the ``alg`` (algorithm) claim of the JWK."""
         return self.root.alg
+
+    @property
+    def backend(self):
+        return self._backend
 
     @property
     def crv(self):
@@ -93,8 +100,16 @@ class JSONWebKey(
         return self.x5c[0].email if self.x5c else None
 
     @property
+    def impl(self):
+        return self.root.get_key_implementation()
+
+    @property
     def key_ops(self):
-        """The ``key_ops`` (key operations) claim of the JWK."""
+        """The ``key_ops`` (key operations) claim of the JWK. Must be one of ``sign``,
+        ``verify``, ``encrypt``, ``decrypt``, ``wrapKey``, ``unwrapKey``, ``deriveKey``,
+        or ``deriveBits``. Its value may be furhter constrainted by :attr:`kty` and
+        :attr:`use`.
+        """
         return self.root.key_ops
 
     @property
@@ -104,17 +119,28 @@ class JSONWebKey(
 
     @property
     def kty(self):
-        """The ``kty`` (key type) claim of the JWK."""
+        """The ``kty`` (key type) claim of the JWK. Is one of ``'AKP'``, ``'EC'``,
+        ``'OKP'``, ``'RSA'`` or ``'oct'``.
+        """
         return self.root.kty
 
     @property
     def length(self):
-        """The length of the key in bytes."""
+        """An integer specifying the length of the key in bytes."""
         return self.root.length()
 
     @property
+    def name(self) -> str | None:
+        """Symbolic identifier for the :class:`JSONWebKey`. This is the same value
+        as :attr:`kid`.
+        """
+        return self.kid
+
+    @property
     def use(self):
-        """The ``use`` (public key use) claim of the JWK."""
+        """The ``use`` (public key use) claim of the JWK. Is either ``'enc'``, ``'sig'``
+        or ``None``.
+        """
         return self.root.use
 
     @property
@@ -124,14 +150,27 @@ class JSONWebKey(
 
     @property
     def x5c(self):
-        """The ``x5c`` (X.509 certificate chain) claim of the JWK.
+        """The ``x5c`` (X.509 certificate chain) claim of the JWK. It contains
+        a chain of one or more PKIX certificates (:rfc:`5280`). The certificate
+        chain is represented as a JSON array of certificate value strings. Each
+        string in the array is a base64-encoded (tot base64url-encoded) DER PKIX
+        certificate value.
+
+        If the :attr:`x5c` is present, then the first certificate is the certified
+        public key of the JWK, so that the result of :meth:`public_key()` equals
+        ``.x5c[0].public_key()``.
+
+        Any ``KeyUsage`` or ``ExtendedKeyUsage`` is ignored in validation and must
+        be enfored by local policy. See also :rfc:`9509`.
 
         .. warning::
 
             The :class:`JSONWebKey` object that has a non-empty list
-            in the :attr:`x5c` attribute has only validated that the
-            items are valid certificates and that the leaf certificate
-            (the first item) matches the public key of the JWK.
+            in the :attr:`x5c` attribute has **only** validated that the
+            items are valid certificates, that the leaf certificate
+            (the first item) matches the public key of the JWK, and
+            that the subsequent items are the signers of the preceding
+            items.
         """
         return self.root.x5c
 
@@ -310,6 +349,12 @@ class JSONWebKey(
         """Return ``True`` if the :attr:`alg` and :attr:`key_ops` claims are specified."""
         return bool(self.root.alg and self.root.key_ops)
 
+    def is_opaque(self):
+        """Return ``True`` if the key is opaque and the key material
+        is not locally known (or obscured).
+        """
+        return False
+
     def pem(self) -> bytes:
         """Return a byte-sequence holding the key in the PEM (PKCS #8) format,
         if applicable, otherwise raise :exc:`NotImplementedError`.
@@ -336,13 +381,13 @@ class JSONWebKey(
         the algorithm specified by the :attr:`alg` claim is used, or a :exc:`ValueError`
         is raised if the :class:`JSONWebKey` did not specify the `alg` claim.
 
-        If :attr:`use` or :attr:`key_ops` are set, then they must allow signing
-        operations (values ``sig`` and ``sign`` respectively). A :exc:`ValueError`
-        is raised otherwise.
+        If :attr:`use` or :attr:`key_ops` are set, then they must allow signing operations
+        (values ``sig`` and ``sign`` respectively). A :exc:`~aegisx.ext.jwk.types.ForbiddenKeyUse`
+        or :exc:`~aegisx.ext.jwk.types.ForbiddenKeyOperation` are raised otherwise.
         """
         alg = self.__get_alg(alg)
         alg.validate_op(self, 'sign')
-        return self.root.sign(message, alg=alg)
+        return self._backend.sign(self, message, alg=alg)
 
     def thumbprint(
         self,
@@ -364,13 +409,35 @@ class JSONWebKey(
         a :exc:`ValueError` is raised if the :class:`JSONWebKey` did not specify
         the `alg` claim.
 
-        If :attr:`use` or :attr:`key_ops` are set, then they must allow verify
-        operations (values ``sig`` and ``verify`` respectively). A :exc:`ValueError`
-        is raised otherwise.
+        If :attr:`use` or :attr:`key_ops` are set, then they must allow verify operations
+        (values ``sig`` and ``verify`` respectively). A :exc:`~aegisx.ext.jwk.types.ForbiddenKeyUse`
+        or :exc:`~aegisx.ext.jwk.types.ForbiddenKeyOperation` are raised otherwise.
         """
         alg = self.__get_alg(alg)
         alg.validate_op(self, op='verify')
-        return self.root.verify(alg.preprocess_signature(signature), message, alg=alg)
+        return self._backend.verify(self, signature, message, alg=alg)
+
+    @requires(op='wrapKey', use='enc')
+    def wrap(
+        self,
+        cek: bytes,
+        *,
+        alg: JSONWebAlgorithm | None = None,
+        enc: JSONWebAlgorithm | None = None,
+        aad: bytes = b''
+    ):
+        """Wrap the content encryption key `cek` using `alg`. If `alg`
+        is ``None``, the algorithm specified by the :attr:`alg` claim is used, or
+        a :exc:`ValueError` is raised if the :class:`JSONWebKey` did not specify
+        the `alg` claim.
+
+        If :attr:`use` or :attr:`key_ops` are set, then they must allow wrap operations
+        (values ``enc`` and ``wrapKey`` respectively). A :exc:`~aegisx.ext.jwk.types.ForbiddenKeyUse`
+        or :exc:`~aegisx.ext.jwk.types.ForbiddenKeyOperation` are raised otherwise.
+        """
+        alg = self.__get_alg(alg)
+        alg.validate_op(self, op='wrapKey')
+        return self._backend.wrap(self, cek, alg=alg, enc=enc, aad=aad)
 
     def __get_alg(self, alg: JSONWebAlgorithm | None):
         if not (alg := alg or self.alg):
@@ -380,6 +447,11 @@ class JSONWebKey(
             )
         assert isinstance(alg, JSONWebAlgorithm)
         return alg
+
+    def __eq__(self, other: Any):
+        if not isinstance(other, JSONWebKey):
+            return NotImplemented
+        return self.root == other.root
 
     def __hash__(self):
         return hash(self.thumbprint('sha256'))

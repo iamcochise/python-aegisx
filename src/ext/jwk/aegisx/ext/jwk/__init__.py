@@ -122,12 +122,25 @@ Public API
 .. autofunction:: parse
 
 
+``CertificateSigner``
+---------------------
+
+.. autoclass:: CertificateSigner
+    :members: sign
+    :exclude-members: __init__,__new__
+
+
+:mod:`aegisx.ext.jwk.models`
+============================
+
+.. module:: aegisx.ext.jwk.models
+
 ``JSONWebKey``
 --------------
 
 .. autoclass:: JSONWebKey
-    :members: dump,dumps,pem
-    :exclude-members: __init__,__new__
+    :members:
+    :exclude-members: __init__,__new__,copy,model_config,model_dump,model_post_init,model_validate,parse
 
 
 ``JSONWebKeySet``
@@ -138,12 +151,16 @@ Public API
     :exclude-members: copy,model_config,model_post_init
 
 
-``JSONWebKeyBuilder``
----------------------
+:mod:`aegisx.ext.jwk.types`
+===========================
+.. module:: aegisx.ext.jwk.types
 
-.. autoclass:: JSONWebKeyBuilder
-    :members:
-    :exclude-members: build_sync
+.. autoclass:: ForbiddenKeyOperation
+    :exclude-members: __init__,__new__
+
+.. autoclass:: ForbiddenKeyUse
+    :exclude-members: __init__,__new__
+
 
 
 Deviations
@@ -168,11 +185,13 @@ The :mod:`aegisx.ext.jwk` package deviates from the standard with regards to the
 from ._certificatesigner import *
 from ._jsonwebkeysigner import *
 from ._generation import *
+from ._jsonwebkeybackend import *
 from ._parsing import *
 
 
 __all__: list[str] = [
     'CertificateSigner',
+    'JSONWebKeyBackend',
     'JSONWebKeySigner',
     'parse',
     'dilithium',

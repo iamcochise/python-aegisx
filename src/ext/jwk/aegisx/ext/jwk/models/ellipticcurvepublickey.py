@@ -6,11 +6,11 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from libcanonical.types import Base64
 
 from aegisx.types import EllipticCurve
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class EllipticCurvePublicKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['EC'],
         Literal['sign', 'verify', 'encrypt', 'decrypt', 'wrapKey', 'unwrapKey'],
         Literal['sig', 'enc']

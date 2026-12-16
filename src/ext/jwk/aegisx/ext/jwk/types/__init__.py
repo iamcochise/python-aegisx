@@ -8,6 +8,8 @@ from ._keyusetype import KeyUseType
 from ._rsakeylength import RSAKeyLength
 from ._rsasigningalgorithm import RSASigningAlgorithm
 from ._thumbprinthashalgorithm import ThumbprintHashAlgorithm
+from ._signingprivatekeytypes import SigningPrivateKeyTypes
+from ._signingpublickeytypes import SigningPublicKeyTypes
 
 
 __all__: list[str] = [
@@ -20,5 +22,7 @@ __all__: list[str] = [
     'KeyUseType',
     'RSAKeyLength',
     'RSASigningAlgorithm',
+    'SigningPrivateKeyTypes',
+    'SigningPublicKeyTypes',
     'ThumbprintHashAlgorithm',
 ]

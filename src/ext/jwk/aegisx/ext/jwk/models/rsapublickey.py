@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 import pydantic
 import pydantic_core
@@ -6,11 +6,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from libcanonical.types import Base64
 
-from .jwkbase import JWKBase
+from .jsonwebkeytype import JSONWebKeyType
 
 
 class RSAPublicKey(
-    JWKBase[
+    JSONWebKeyType[
         Literal['RSA'],
         Literal['sign', 'verify', 'unwrapKey', 'wrapKey'],
         Literal['sig', 'enc']
@@ -60,6 +60,9 @@ class RSAPublicKey(
             {**self.model_dump(), 'key_ops': key_ops},
             extra='ignore'
         )
+
+    def get_key_implementation(self) -> Any:
+        return self.public_key()
 
     def is_public(self) -> bool:
         return True

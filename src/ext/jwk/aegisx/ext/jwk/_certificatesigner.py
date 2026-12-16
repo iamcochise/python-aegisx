@@ -1,6 +1,7 @@
 from cryptography import x509
+from pyasn1_modules import rfc5280
 
-from aegisx.x509 import BaseCertificateSigner
+from aegisx.x509.bases import BaseCertificateSigner
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwa import ECDSA
 from .models import JSONWebKey
@@ -15,32 +16,17 @@ class CertificateSigner(BaseCertificateSigner[JSONWebKey, JSONWebAlgorithm]):
     private :class:`~aegisx.ext.jwk.models.JSONWebKey`.
     """
 
-    def __init__(self, k: JSONWebKey):
-        if k.is_symmetric(): # pragma: no cover
-            raise ValueError('CertificateSigner requires an asymmetric key.')
-        if not k.is_private(): # pragma: no cover
-            raise ValueError('CertificateSigner requires a private key.')
-        self.k = k
-
-    def sign_sync(
+    def postprocess_signature(
         self,
         message: x509.Certificate,
-        signing_input: bytes,
+        signing_input: rfc5280.Certificate,
+        signature: bytes,
         alg: JSONWebAlgorithm
-    ) -> bytes:
-        signature = self.k.sign(signing_input, alg=alg)
+    ) -> x509.Certificate:
         if isinstance(alg, ECDSA):
             # X.509 expects ASN.1 DER-signatures
             signature = alg.preprocess_signature(signature)
-        return signature
-
-    async def sign_async(
-        self,
-        message: x509.Certificate,
-        signing_input: bytes,
-        alg: JSONWebAlgorithm
-    ) -> bytes:
-        return self.sign_sync(message, signing_input, alg)
+        return super().postprocess_signature(message, signing_input, signature, alg)
 
     def validate_algorithm(
         self,

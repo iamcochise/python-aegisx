@@ -1,3 +1,5 @@
+from typing import Any
+
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from libcanonical.types import Base64
@@ -17,6 +19,9 @@ class RSAPrivateKey(RSAPublicKey):
     dp: Base64
     dq: Base64
     qi: Base64
+
+    def get_key_implementation(self) -> Any:
+        return self.private_key()
 
     def is_public(self) -> bool:
         return False
