@@ -4,8 +4,8 @@ from typing import Callable
 import pydantic
 import pytest
 
+from aegisx.ext import jwa
 from aegisx.ext import jwk
-from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk.utils import KeyParser
 from aegisx.ext.jwk.models import EncryptionResult
 from aegisx.ext.jwk.models import JSONWebKey
@@ -114,13 +114,15 @@ def test_epk_must_be_public():
 
     EncryptionResult.model_validate({
         'ct': b'',
-        'enc': JSONWebAlgorithm.get('ECDH-ES'),
+        'enc': jwa.get('ECDH-ES'),
         'epk': k.as_public()
     })
 
     with pytest.raises(pydantic.ValidationError):
         EncryptionResult.model_validate({
             'ct': b'',
-            'enc': JSONWebAlgorithm.get('ECDH-ES'),
+            'enc': jwa.get('ECDH-ES'),
             'epk': k
         })
+
+    a = jwa.get('ECDH-ES')

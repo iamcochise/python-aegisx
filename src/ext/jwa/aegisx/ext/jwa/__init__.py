@@ -84,6 +84,9 @@ represents a specific implementation of a certain cryptographic category. For ex
 the RSA signing algorithms are implemented as the subclasses :class:`PS` and :class:`RS`,
 representing PSS and PKCS #1 v1.5 signature algorithms respectively.
 """
+from typing import overload
+from typing import Literal
+
 from cryptography.hazmat.primitives.hpke import AEAD
 from cryptography.hazmat.primitives.hpke import KEM
 from cryptography.hazmat.primitives.hpke import KDF
@@ -258,3 +261,68 @@ HPKE9_KE    = HPKE('HPKE-9-KE', KEM.MLKEM768_X25519, KDF.SHAKE256, AEAD.AES_256_
 HPKE10_KE   = HPKE('HPKE-10-KE', KEM.MLKEM1024_P384, KDF.SHAKE256, AEAD.AES_256_GCM, False)
 HPKE12_KE   = HPKE('HPKE-12-KE', KEM.MLKEM768, KDF.SHAKE256, AEAD.AES_256_GCM, False)
 HPKE13_KE   = HPKE('HPKE-13-KE', KEM.MLKEM1024, KDF.SHAKE256, AEAD.AES_256_GCM, False)
+
+
+@overload
+def get(
+    name: Literal[
+        'A128GCM',
+        'A192',
+        'A256GCM',
+        'A128CBC-HS256',
+        'A192CBC-HS384',
+        'A256CBC-HS512',
+    ]
+) -> ContentEncryptionAlgorithm:
+    ...
+
+
+@overload
+def get(
+    name: Literal[
+        'RSA1_5',
+        'RSA-OAEP',
+        'RSA-OAEP-256',
+        'RSA-OAEP-384',
+        'RSA-OAEP-512',
+        'A128KW',
+        'A192KW',
+        'A256GCMKW',
+        'A128GCMKW',
+        'A192GCMKW',
+        'A256GCMKW',
+        'PBES2-HS256+A128KW',
+        'PBES2-HS384+A192KW',
+        'PBES2-HS512+A256KW',
+    ]
+) -> KeyEncryptionAlgorithm:
+    ...
+
+
+@overload
+def get(
+    name: Literal['ECDH-ES']
+) -> KeyAgreementAlgorithm:
+    ...
+
+
+@overload
+def get(
+    name: Literal['ECDH-ES+A128W', 'ECDH-ES+A192KW', 'ECDH-ES+A256KW']
+) -> KeyAgreementWithWrappingAlgorithm:
+    ...
+
+
+@overload
+def get(
+    name: Literal['dir']
+) -> DirectEncryption:
+    ...
+
+
+@overload
+def get(name: str) -> JSONWebAlgorithm: ...
+
+
+def get(name: str) -> JSONWebAlgorithm | ContentEncryptionAlgorithm:
+    return JSONWebAlgorithm.get(name)
