@@ -1,4 +1,12 @@
+import contextlib
 
 
 class Undecryptable(Exception):
-    pass
+
+    @contextlib.contextmanager
+    @staticmethod
+    def catch():
+        try:
+            yield
+        except Exception:
+            raise Undecryptable

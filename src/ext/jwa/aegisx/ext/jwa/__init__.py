@@ -89,6 +89,7 @@ from cryptography.hazmat.primitives.hpke import KEM
 from cryptography.hazmat.primitives.hpke import KDF
 
 from .bases import ContentEncryptionAlgorithm
+from .bases import DirectEncryption
 from .bases import KeyAgreementAlgorithm
 from .bases import KeyAgreementWithWrappingAlgorithm
 from .bases import KeyEncryptionAlgorithm
@@ -116,6 +117,7 @@ __all__: list[str] = [
     'AESContentEncryptionAlgorithm',
     'AESKeyEncryptionAlgorithm',
     'ContentEncryptionAlgorithm',
+    'DirectEncryption',
     'JSONWebAlgorithm',
     'KeyEncryptionAlgorithm',
     'RSAKeyEncryptionAlgorithm',
@@ -226,6 +228,9 @@ A256GCM         = AESContentEncryptionAlgorithm('A256GCM', 'GCM', 32, iv=12)
 A128CBC_HS256   = AESContentEncryptionAlgorithm('A128CBC-HS256', 'CBC', 16, digestmod='sha256', iv=16)
 A192CBC_HS384   = AESContentEncryptionAlgorithm('A192CBC-HS384', 'CBC', 24, digestmod='sha384', iv=16)
 A256CBC_HS512   = AESContentEncryptionAlgorithm('A256CBC-HS512', 'CBC', 32, digestmod='sha512', iv=16)
+
+# Direct encryption
+DIR = DirectEncryption([A128GCM, A192GCM, A256GCM, A128CBC_HS256, A192CBC_HS384, A256CBC_HS512])
 
 
 # Not supported by cryptography

@@ -1,5 +1,4 @@
 import hmac
-from typing import get_args
 from typing import TYPE_CHECKING
 
 from cryptography.exceptions import InvalidSignature
@@ -13,19 +12,21 @@ from cryptography.hazmat.primitives.keywrap import aes_key_unwrap
 from libcanonical.types import Base64
 
 from aegisx.bases import CryptographyBackend
+from aegisx.types import Undecryptable
 from aegisx.protocols import IRandomGenerator
 from aegisx.core.random import RandomGenerator
 from aegisx.ext.jwa import AESContentEncryptionAlgorithm
 from aegisx.ext.jwa import AESKeyEncryptionAlgorithm
 from aegisx.ext.jwa import AESKeyWrapAlgorithm
+from aegisx.ext.jwa import ContentEncryptionAlgorithm
+from aegisx.ext.jwa import DirectEncryption
+from aegisx.ext.jwa import KeyEncryptionAlgorithm
 from aegisx.ext.jwa import KeyAgreementAlgorithm
 from aegisx.ext.jwa import KeyAgreementWithWrappingAlgorithm
 from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwa import RSAKeyEncryptionAlgorithm
 from aegisx.ext.jwa.utils import SharedKeyDeriver
 from .models import EncryptionResult
-from .types import SigningPrivateKeyTypes
-from .types import SigningPublicKeyTypes
 if TYPE_CHECKING:
     from .models import JSONWebKey
 
@@ -40,8 +41,6 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         self.random = random or RandomGenerator() # type: ignore
 
     def decrypt_sync(self, k: 'JSONWebKey', c: EncryptionResult) -> bytes:
-        assert c.iv
-        assert c.tag
         assert isinstance(c.enc, (AESKeyEncryptionAlgorithm, AESContentEncryptionAlgorithm))
         aad = c.aad or b''
         tag = c.tag or b''
@@ -56,12 +55,13 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
                     for i in range(0, len(key), int(len(key)/ 2))
                 ]
 
-                d = alg.hmac(mac_key, [aad, c.iv, c.ct, al])
+                d = alg.hmac(mac_key, [aad, iv, c.ct, al])
                 if not hmac.compare_digest(d, tag):
-                    raise NotImplementedError
+                    raise Undecryptable
 
                 decryptor = Cipher(AES(enc_key), mode=CBC(iv)).decryptor()
-                pt = decryptor.update(c.ct) + decryptor.finalize()
+                with Undecryptable.catch():
+                    pt = decryptor.update(c.ct) + decryptor.finalize()
 
                 # 3. The value E is decrypted and the PKCS #7 padding is checked and
                 #    removed.  The value IV is used as the Initialization Vector.
@@ -70,7 +70,8 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
                 pt = unpadder.update(pt) + unpadder.finalize()
             case 'GCM':
                 e = AESGCM(k.raw())
-                pt = e.decrypt(c.iv, c.ct + c.tag, c.aad)
+                with Undecryptable.catch():
+                    pt = e.decrypt(iv, c.ct + tag, c.aad)
         return pt
 
     def encrypt_sync(
@@ -135,8 +136,6 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         message: bytes,
         alg: JSONWebAlgorithm
     ) -> bytes:
-        assert not k.is_opaque()
-        assert isinstance(k.impl, get_args(SigningPrivateKeyTypes))
         return alg.postprocess_signature(k.impl.sign(alg.preprocess_payload(message), *alg))
 
     async def sign_async(
@@ -144,7 +143,7 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         k: 'JSONWebKey',
         message: bytes,
         alg: JSONWebAlgorithm
-    ) -> bytes:
+    ) -> bytes: # pragma: no cover
         return self.sign_sync(k, message, alg=alg)
 
     def verify_sync(
@@ -154,12 +153,11 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         message: bytes,
         alg: JSONWebAlgorithm
     ) -> bool:
-        assert not k.is_opaque()
-        assert isinstance(k.impl, get_args(SigningPublicKeyTypes))
         try:
             k.impl.verify(alg.preprocess_signature(signature), message, *alg)
             return True
-        except InvalidSignature:
+        except (InvalidSignature, ValueError):
+            # ValueError can occur when the the signature is an empty byte-sequence.
             return False
 
     async def verify_async(
@@ -168,27 +166,24 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         signature: bytes,
         message: bytes,
         alg: JSONWebAlgorithm
-    ) -> bool:
+    ) -> bool: # pragma: no cover
         return self.verify_sync(k, signature, message, alg=alg)
 
     def unwrap(
-        self, k: 'JSONWebKey',
+        self,
+        k: 'JSONWebKey',
         c: EncryptionResult,
         alg: JSONWebAlgorithm | None = None
     ) -> bytes:
         alg = alg or c.enc
-        assert alg.is_compatible(k)
         if isinstance(alg, RSAKeyEncryptionAlgorithm):
-            pt = k.impl.decrypt(c.ct, *alg)
+            with Undecryptable.catch():
+                pt = k.impl.decrypt(c.ct, *alg)
         elif isinstance(alg, AESKeyEncryptionAlgorithm):
             pt = self.decrypt(k, c)
         elif isinstance(alg, AESKeyWrapAlgorithm):
-            pt = aes_key_unwrap(k.raw(), c.ct)
-        elif isinstance(alg, KeyAgreementWithWrappingAlgorithm):
-            assert c.epk is not None
-            kek = self.derive(k, c.epk, alg)
-            assert kek.length == alg.keysize()
-            pt = self.unwrap(kek, c, alg=kek.alg)
+            with Undecryptable.catch():
+                pt = aes_key_unwrap(k.raw(), c.ct)
         else:
             raise NotImplementedError(alg)
         return pt
@@ -205,7 +200,6 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         """Wrap a symmetric CEK (or directly seal plaintext for integrated HPKE)
         for recipient key `k` using `alg`.
         """
-        assert alg.is_compatible(k)
         iv = tag = None
         if isinstance(alg, RSAKeyEncryptionAlgorithm):
             assert not aad
@@ -219,6 +213,27 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         else:
             raise NotImplementedError(alg)
         return result
+
+    def cek(
+        self,
+        k: 'JSONWebKey',
+        alg: JSONWebAlgorithm,
+        enc: JSONWebAlgorithm | None
+    ) -> 'JSONWebKey':
+        # TODO: Remove this
+        from ._generation import symmetric
+        assert enc is None or isinstance(enc, ContentEncryptionAlgorithm)
+        if isinstance(alg, KeyEncryptionAlgorithm):
+            assert enc is not None
+            cek = symmetric(enc.keysize(), use='enc', alg=enc.name)
+        elif isinstance(alg, (KeyAgreementAlgorithm, KeyAgreementWithWrappingAlgorithm)):
+            epk = k.generate()
+            cek = self.derive(k, epk.as_public(), alg, enc=enc)
+        elif isinstance(alg, DirectEncryption):
+            cek = k
+        else:
+            raise NotImplementedError
+        return cek
 
     def derive(
         self,

@@ -292,6 +292,18 @@ class JSONWebKey(
         """Return ``True`` if the key is permitted for key wrapping."""
         return not self.can_unwrap()
 
+    def cek(
+        self,
+        *,
+        alg: JSONWebAlgorithm | None = None,
+        enc: JSONWebAlgorithm | None = None
+    ):
+        return self._backend.cek(
+            self,
+            alg=self.__get_alg(alg),
+            enc=enc
+        )
+
     def copy(self, **kwargs: Any):
         return self.model_validate({
             **self.model_dump(by_alias=True),
