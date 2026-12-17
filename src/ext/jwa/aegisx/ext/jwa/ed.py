@@ -2,6 +2,9 @@ from typing import Any
 from typing import Literal
 from typing import TYPE_CHECKING
 
+from pyasn1.type import univ
+from pyasn1_modules import rfc5280
+
 from .bases import SigningAlgorithm
 if TYPE_CHECKING:
     from aegisx.ext.jwk import JSONWebKey
@@ -15,9 +18,10 @@ class EdwardsCurveDSA(SigningAlgorithm):
     def __init__(
         self,
         name: str,
-        crv: Literal['Ed448', 'Ed25519', 'Sr25519'] | None = None
+        crv: Literal['Ed448', 'Ed25519', 'Sr25519'] | None = None,
+        oid: str | None = None
     ):
-        super().__init__(name)
+        super().__init__(name, oid=oid)
         if crv:
             self.__curves__ = {crv}
 
@@ -29,3 +33,9 @@ class EdwardsCurveDSA(SigningAlgorithm):
 
     def get_args(self) -> list[Any]:
         return []
+
+    def get_rfc5280_identifier(self) -> rfc5280.AlgorithmIdentifier:
+        assert self.oid
+        alg_id = rfc5280.AlgorithmIdentifier()
+        alg_id['algorithm'] = univ.ObjectIdentifier(self.oid)
+        return alg_id

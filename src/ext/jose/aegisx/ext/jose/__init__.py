@@ -269,7 +269,8 @@ import pydantic
 from aegisx.protocols import ISigner
 from aegisx.ext import jwk
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk import JSONWebKeySigner
+from aegisx.ext.jwk.models import JSONWebKey
 from .bases import BaseSignatureVerifier
 from .models import JOSEValidationContext
 from .models import JOSEValidationPolicy
@@ -305,7 +306,7 @@ __all__: list[str] = [
 
 
 def encode(
-    k: jwk.JSONWebKey | dict[str, Any],
+    k: JSONWebKey | dict[str, Any],
     payload: bytes | dict[str, Any],
     *,
     alg: str | None = None,

@@ -2,7 +2,7 @@ from typing import Literal
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from aegisx.ext.jwk import JSONWebKey
+    from aegisx.ext.jwk.models import JSONWebKey
     from .bases._jsonwebalgorithm import JSONWebAlgorithm
 
 

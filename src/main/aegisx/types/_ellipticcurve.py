@@ -20,12 +20,12 @@ class EllipticCurve(OIDMapped):
     __oid__mapping__ = {
         ec.EllipticCurveOID.SECP256R1.dotted_string         : ('oid', 'P-256'),
         ec.EllipticCurveOID.SECP384R1.dotted_string         : ('oid', 'P-384'),
-        ec.EllipticCurveOID.SECP521R1.dotted_string         : ('oid', 'P-512'),
+        ec.EllipticCurveOID.SECP521R1.dotted_string         : ('oid', 'P-521'),
         ec.EllipticCurveOID.SECP256K1.dotted_string         : ('oid', 'P-256K'),
         str(ec.SECP256R1.name)                              : ('name', 'P-256'),
         str(ec.SECP256K1.name)                              : ('name', 'P-256K'),
         str(ec.SECP384R1.name)                              : ('name', 'P-384'),
-        str(ec.SECP521R1.name)                              : ('name', 'P-512'),
+        str(ec.SECP521R1.name)                              : ('name', 'P-521'),
         '1.3.101.110'                                       : ('oid', 'X25519'),
         '1.3.101.111'                                       : ('oid', 'X448'),
         '1.3.101.112'                                       : ('oid', 'Ed25519'),
@@ -167,7 +167,7 @@ class EllipticCurve(OIDMapped):
     ):
         # TODO: This is quick hack to mitigate the name change for P-256K.
         name = self._name
-        if name == 'P-256K':
+        if str(name) == 'P-256K':
             name = 'secp256k1'
         return name
 

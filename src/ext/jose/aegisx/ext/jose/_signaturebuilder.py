@@ -12,8 +12,8 @@ from libcanonical.utils.encoding import b64encode
 
 from aegisx.protocols import ISigner
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
 from aegisx.ext.jwt import JSONWebToken
+from aegisx.ext.jwk.models import JSONWebKey
 from .models import MultiSignature
 from .models import Signature
 from .models import SignatureFactory

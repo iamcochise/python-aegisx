@@ -6,7 +6,7 @@ from typing import Union
 from typing import TYPE_CHECKING
 
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKey
 from aegisx.ext.jose.types import InvalidSignature
 if TYPE_CHECKING:
     from aegisx.ext.jose.models import JOSEValidationPolicy

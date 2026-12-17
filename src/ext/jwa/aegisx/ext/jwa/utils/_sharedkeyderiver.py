@@ -17,6 +17,7 @@ from ._derivedkey import DerivedKey
 if TYPE_CHECKING:
     from aegisx.ext.jwa import JSONWebAlgorithm
     from aegisx.ext.jwa.bases import KeyAgreementAlgorithm
+    from aegisx.ext.jwa.bases import KeyAgreementWithWrappingAlgorithm
 
 
 class SharedKeyDeriver:
@@ -24,7 +25,15 @@ class SharedKeyDeriver:
     @functools.singledispatchmethod
     def derive(
         self,
-        k: ec.EllipticCurvePrivateKey | x448.X448PrivateKey | x25519.X25519PrivateKey | mlkem.MLKEM768PrivateKey | mlkem.MLKEM1024PrivateKey | mlkem.MLKEM768PublicKey | mlkem.MLKEM1024PublicKey,
+        k: Union[
+            ec.EllipticCurvePrivateKey,
+            x448.X448PrivateKey,
+            x25519.X25519PrivateKey,
+            mlkem.MLKEM768PrivateKey,
+            mlkem.MLKEM1024PrivateKey,
+            mlkem.MLKEM768PublicKey,
+            mlkem.MLKEM1024PublicKey
+        ],
         *args: Any,
         **kwargs: Any
     ) -> DerivedKey:
@@ -58,29 +67,13 @@ class SharedKeyDeriver:
         self,
         k: ec.EllipticCurvePrivateKey | x448.X448PrivateKey | x25519.X25519PrivateKey,
         p: ec.EllipticCurvePublicKey | x448.X448PublicKey | x25519.X25519PublicKey,
-        alg: 'KeyAgreementAlgorithm',
-        enc: 'JSONWebAlgorithm',
-        wrp: Union['JSONWebAlgorithm', None],
+        alg: 'KeyAgreementAlgorithm | KeyAgreementWithWrappingAlgorithm',
+        enc: 'JSONWebAlgorithm | None' = None,
         apv: bytes | None = None,
         apu: bytes | None = None
     ) -> DerivedKey:
-        match alg.can_wrap(): # TODO: replace this with is_direct()
-            case False:
-                # In Direct Key Agreement mode, the output of the Concat KDF MUST be a
-                # key of the same length as that used by the "enc" algorithm.  In this
-                # case, the empty octet sequence is used as the JWE Encrypted Key value.
-                # The "alg" (algorithm) Header Parameter value "ECDH-ES" is used in the
-                # Direct Key Agreement mode.
-                algorithm_id = str(enc)
-                l = enc.keysize()
-            case True:
-                # In Key Agreement with Key Wrapping mode, the output of the Concat KDF
-                # MUST be a key of the length needed for the specified key wrapping
-                # algorithm.  In this case, the JWE Encrypted Key is the CEK wrapped
-                # with the agreed-upon key.
-                assert wrp is not None
-                algorithm_id = str(wrp)
-                l = wrp.keysize()
+        algorithm_id = str(alg)
+        l = alg.keysize() if not enc else enc.keysize()
         assert l is not None
         otherinfo = struct.pack('>I', len(algorithm_id))
         otherinfo += str.encode(algorithm_id, 'utf-8')

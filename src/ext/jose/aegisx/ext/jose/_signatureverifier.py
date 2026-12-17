@@ -1,8 +1,8 @@
 from typing import Iterable
 
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
-from aegisx.ext.jwk import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKeySet
+from aegisx.ext.jwk.models import JSONWebKey
 from .bases import BaseSignatureVerifier
 from .models import MultiSignature
 from .models import Signature

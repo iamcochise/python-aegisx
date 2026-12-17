@@ -23,6 +23,30 @@ class X509Certificate:
     def der(self) -> bytes:
         return self._crt.public_bytes(Encoding.DER)
 
+    @functools.cached_property
+    def email(self) -> str | None:
+        v = None
+        try:
+            san = self._crt.extensions.get_extension_for_class(x509.SubjectAlternativeName)
+            for name in san.value:
+                if not isinstance(name, x509.RFC822Name):
+                    continue
+                v = name.value
+                break
+        except x509.ExtensionNotFound:
+            pass
+        if v is None:
+            # Not present, attempt subject name.
+            attrs = self._crt.subject.get_attributes_for_oid(x509.NameOID.EMAIL_ADDRESS)
+            if attrs:
+                assert isinstance(attrs[0].value, str)
+                v = attrs[0].value
+        return v
+
+    @property
+    def impl(self):
+        return self._crt
+
     @classmethod
     def __get_pydantic_core_schema__(cls, *_: Any) -> CoreSchema:
         return core_schema.json_or_python_schema(

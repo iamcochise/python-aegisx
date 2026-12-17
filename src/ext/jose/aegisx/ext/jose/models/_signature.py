@@ -9,7 +9,7 @@ from libcanonical.utils.encoding import b64encode
 
 from aegisx.protocols import ISignatureVerifier
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
+from aegisx.ext.jwk.models import JSONWebKey
 from ._jwsheader import JWSHeader
 from ._jwsprotectedheader import JWSProtectedHeader
 

@@ -3,6 +3,8 @@ from typing import Any
 from typing import Literal
 from typing import TYPE_CHECKING
 
+from pyasn1.type import univ
+from pyasn1_modules import rfc5280
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives import hashes
@@ -22,16 +24,7 @@ class ES(SigningAlgorithm):
 
     @property
     def hash_algorithm(self):
-        match self.digestalg:
-            case 'sha256':
-                h = hashes.SHA256()
-            case 'sha384':
-                h = hashes.SHA384()
-            case 'sha512':
-                h = hashes.SHA512()
-            case _:
-                raise NotImplementedError
-        return h
+        return self.get_digest_algorithm()
 
     def __init__(
         self,
@@ -46,9 +39,10 @@ class ES(SigningAlgorithm):
             'B-384',
             'B-512'
         ],
-        digestalg: Literal['sha1','sha256','sha384','sha512']
+        digestalg: Literal['sha1','sha256','sha384','sha512'],
+        oid: str | None = None
     ):
-        super().__init__(name)
+        super().__init__(name, oid=oid)
         curve = EllipticCurve.new(crv)
         assert curve and curve.curve_class
         self.curve_name = crv
@@ -78,3 +72,21 @@ class ES(SigningAlgorithm):
         return [
             ec.ECDSA(self.hash_algorithm)
         ]
+
+    def get_digest_algorithm(self) -> hashes.SHA256 | hashes.SHA384 | hashes.SHA512:
+        match self.digestalg:
+            case 'sha256':
+                h = hashes.SHA256()
+            case 'sha384':
+                h = hashes.SHA384()
+            case 'sha512':
+                h = hashes.SHA512()
+            case _:
+                raise NotImplementedError
+        return h
+
+    def get_rfc5280_identifier(self) -> rfc5280.AlgorithmIdentifier:
+        assert self.oid
+        alg_id = rfc5280.AlgorithmIdentifier()
+        alg_id['algorithm'] = univ.ObjectIdentifier(self.oid)
+        return alg_id

@@ -9,8 +9,8 @@ from libcanonical.types import DomainName
 from libcanonical.types import HTTPResourceLocator
 
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
-from aegisx.ext.jwk import KeyOperationType
+from aegisx.ext.jwk.models import JSONWebKey
+from aegisx.ext.jwk.types import KeyOperationType
 from aegisx.ext.jose.types import InvalidSignature
 from aegisx.ext.jose.types import JOSEMediaType
 if TYPE_CHECKING:

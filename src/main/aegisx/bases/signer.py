@@ -1,158 +1,133 @@
-import io
-import pathlib
-from abc import ABC
-from abc import abstractmethod
-from collections.abc import Awaitable
-from typing import Any
-from typing import Literal
-from typing import IO
+from typing import cast
 from typing import overload
+from typing import Any
+from typing import Awaitable
+from typing import Generic
+from typing import Literal
+from typing import TypeVar
+from typing import Union
+from typing import TYPE_CHECKING
 
-import anyio
-
-from .algorithm import Algorithm
-
-
-SignableType = bytes| pathlib.Path | IO[bytes]
-AsyncSignableType = bytes | pathlib.Path | anyio.AsyncFile[bytes]
+from aegisx.protocols import ICryptoKey
+if TYPE_CHECKING:
+    from aegisx.bases import Algorithm
 
 
-class Signer(ABC):
-    """Abstract base class for backend-specific signature implementations."""
-    _bufsize: int = 256
+K = TypeVar('K', covariant=True, bound=ICryptoKey)  # noqa: PLC0105
+M = TypeVar('M', default=bytes)
+A = TypeVar('A', default='Algorithm', bound='Algorithm')
+S = TypeVar('S', default=bytes)
+R = TypeVar('R', default=M)
+
+
+class Signer(Generic[K, M, A, S, R]):
+
+    def __init__(self, k: K):
+        if k.is_symmetric(): # pragma: no cover
+            raise ValueError(f'{type(self).__name__} requires an asymmetric key.')
+        if not k.is_private(): # pragma: no cover
+            raise ValueError(f'{type(self).__name__} requires a private key.')
+        self.k = k
+
+    def signing_key(self) -> K:
+        raise  NotImplementedError
 
     @overload
-    def sign(
-        self,
-        alg: Algorithm,
-        data: SignableType
-    ) -> bytes:
+    def sign(self, message: M) -> R:
         ...
 
     @overload
-    def sign(
-        self,
-        alg: Algorithm,
-        data: anyio.AsyncFile[bytes]
-    ) -> Awaitable[bytes]:
+    def sign(self, message: M, *, alg: Union[A, None] = ...) -> R:
         ...
 
     @overload
+    def sign(self, message: M, *, alg: Union[A, None] = ..., sync: Literal[True]) -> R:
+        ...
+
+    @overload
+    def sign(self, message: M, *, alg: Union[A, None] = ..., sync: Literal[False]) -> Awaitable[R]:
+        ...
+
     def sign(
         self,
-        alg: Algorithm,
-        data: SignableType,
+        message: M,
         *,
-        sync: Literal[True]
-    ) -> bytes:
-        ...
+        alg: Union[A, None] = None,
+        sync: bool | None = None
+    ) -> R | Awaitable[R]:
+        alg = self.validate_algorithm(message, alg)
+        return self._sign(message, self.signing_input(message, alg), alg, sync)
 
-    @overload
-    def sign(
+    def _sign(
         self,
-        alg: Algorithm,
-        data: AsyncSignableType,
-        *,
-        sync: Literal[False]
-    ) -> Awaitable[bytes]:
-        ...
-
-    def sign(
-        self,
-        alg: Algorithm,
-        data: Any,
-        *,
-        sync: bool = True
-    ) -> bytes | Awaitable[bytes]:
-        """Sign ``data`` using the specified ``alg`` and return the
-        raw signature bytes.
-
-        If ``data`` is a file-like object or :class:`pathlib.Path`, its
-        contents are read (and hashed where required by ``alg``). When
-        ``data`` is an :class:`anyio.AsyncFile`, execution is always
-        asynchronous regardless of ``sync``.
-        """
-        if not alg.can_sign():
-            raise ValueError(f"Algorithm not useable for digital signatues: {alg}")
-        if isinstance(data, anyio.AsyncFile) and sync\
-        or isinstance(data, io.IOBase) and not sync:
-            raise TypeError(f"Cannot mix async and sync types.")
+        message: Any,
+        signing_input: Any,
+        alg: Any,
+        sync: bool | None
+    ) -> Any:
         return (
-            self._sign_sync(alg, data) # type: ignore
-            if sync else
-            self._sign_async(alg, data) # type: ignore
+            self._sign_sync(message, signing_input, alg)
+            if sync is not False else
+            self._sign_async(message, signing_input, alg)
         )
 
-    def _sign_sync(
-        self,
-        alg: Algorithm,
-        data: SignableType
-    ):
-        if not isinstance(data, bytes):
-            must_close = False
-            try:
-                if isinstance(data, pathlib.Path):
-                    if not data.exists() or not data.is_file():
-                        raise ValueError(f"No such file: {data}")
-                    data = open(data, 'rb')
-                    must_close = True
-                buf = data.read(self._bufsize)
-                h = alg.get_hasher()
-                while buf:
-                    h.update(buf)
-                    buf = data.read(self._bufsize)
-            finally:
-                if must_close:
-                    assert isinstance(data, io.IOBase)
-                    data.close()
-            data = h.finalize()
-        assert isinstance(data, bytes)
-        return self.sign_sync(alg, data)
+    async def _sign_async(self, message: M, signing_input: S, alg: A) -> R:
+        return self.postprocess_signature(
+            message=message,
+            signing_input=signing_input,
+            signature=await self.sign_async(
+                message=message,
+                signing_input=self.preprocess_signing_input(message, signing_input, alg),
+                alg=alg
+            ),
+            alg=alg
+        )
 
-    async def _sign_async(
-        self,
-        alg: Algorithm,
-        data: AsyncSignableType
-    ):
-        if not isinstance(data, bytes):
-            must_close = False
-            try:
-                if isinstance(data, pathlib.Path):
-                    if not data.exists() or not data.is_file():
-                        raise ValueError(f"No such file: {data}")
-                    data = await anyio.open_file(data, 'rb')
-                    must_close = True
-                buf = await data.read(self._bufsize)
-                h = alg.get_hasher()
-                while buf:
-                    h.update(buf)
-                    buf = await data.read(self._bufsize)
-            finally:
-                if must_close:
-                    assert isinstance(data, anyio.AsyncFile)
-                    await data.aclose()
-            data = h.finalize()
-        assert isinstance(data, bytes)
-        return self.sign_async(alg, data)
+    def _sign_sync(self, message: M, signing_input: S, alg: A) -> R:
+        return self.postprocess_signature(
+            message=message,
+            signing_input=signing_input,
+            signature=self.sign_sync(
+                message=message,
+                signing_input=self.preprocess_signing_input(message, signing_input, alg),
+                alg=alg
+            ),
+            alg=alg
+        )
 
-    @abstractmethod
-    def sign_sync(
+    async def sign_async(
         self,
-        alg: Algorithm,
-        data: bytes
+        message: M,
+        signing_input: bytes,
+        alg: A
     ) -> bytes:
-        """Synchronously sign ``data`` using ``alg`` and return the
-        raw signature bytes.
-        """
-        raise NotImplementedError
+        return self.sign_sync(message, signing_input, alg)
 
-    @abstractmethod
-    def sign_async(
+    def postprocess_signature(
         self,
-        alg: Algorithm,
-        data: bytes
-    ) -> Awaitable[bytes]:
-        """Asynchronously sign ``data`` using ``alg`` and return the
-        raw signature bytes.
-        """
-        raise NotImplementedError
+        message: M,
+        signing_input: S,
+        signature: bytes,
+        alg: A
+    ) -> R:
+        return cast(R, signature)
+
+    def preprocess_signing_input(
+        self,
+        message: M,
+        signing_input: S,
+        alg: A
+    ) -> bytes:
+        """Preprocesses the signing input prior to signing."""
+        return cast(bytes, signing_input)
+
+    def sign_sync(self, message: M, signing_input: bytes, alg: A) -> bytes:
+        return self.k.sign(signing_input, alg=alg)
+
+    def signing_input(self, message: M, alg: A) -> S:
+        return cast(S, message)
+
+    def validate_algorithm(self, message: M, alg: A | None) -> A:
+        if alg is None:
+            raise TypeError("Specify the algorithm using the `alg` parameter.")
+        return alg

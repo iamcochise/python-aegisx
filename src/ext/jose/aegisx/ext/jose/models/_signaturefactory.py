@@ -4,12 +4,12 @@ from typing import Union
 from typing import TYPE_CHECKING
 
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
-from ._josevalidationcontext import JOSEValidationContext
+from aegisx.ext.jwk.models import JSONWebKey
 from ._signature import Signature
 from aegisx.ext.jose.types import JOSEMediaType
 from aegisx.ext.jose.types import JWSHeaderName
 from aegisx.ext.jose.types import JWSHeaderParameters
+from ._josevalidationcontext import JOSEValidationContext
 if TYPE_CHECKING:
     from ._multisignature import MultiSignature
 

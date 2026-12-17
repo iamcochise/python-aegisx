@@ -1,11 +1,9 @@
 from typing import Any
 from typing import ClassVar
 from typing import Literal
-from typing import Union
 from typing import TYPE_CHECKING
 
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric.padding import AsymmetricPadding
 from pydantic_core import CoreSchema
 from pydantic_core import core_schema
 from pydantic.json_schema import JsonSchemaValue
@@ -40,11 +38,17 @@ class JSONWebAlgorithm(Algorithm):
     __private_key_ops__: ClassVar[set[str]]
     __public_key_ops__: ClassVar[set[str]]
     __usage__: ClassVar[str]
-    name: str
+    key_management_mode: Literal[
+        'KEY_ENCRYPTION',
+        'KEY_WRAPPING',
+        'KEY_AGREEMENT',
+        'DIRECT_KEY_AGREEMENT',
+        'DIRECT'
+    ]
 
-    @property
-    def enc(self):
-        return self.get_cek_algorithm()
+    @staticmethod
+    def default(k: 'JSONWebKey') -> 'JSONWebAlgorithm':
+        raise NotImplementedError
 
     @staticmethod
     def get(name: str):
@@ -52,6 +56,10 @@ class JSONWebAlgorithm(Algorithm):
         if alg is None:
             raise ValueError(f"Unsupported algorithm: {name}")
         return alg
+
+    @property
+    def name(self):
+        return self._name
 
     @classmethod
     def __get_pydantic_core_schema__(cls, *_: Any) -> CoreSchema:
@@ -82,29 +90,23 @@ class JSONWebAlgorithm(Algorithm):
         })
         return schema
 
-    def __init__(self, name:str):
-        self.name = name
-        assert hasattr(self, '__algorithms__')
-        assert hasattr(self, '__key_types__')
-        assert hasattr(self, '__usage__')
+    def __init__(self, name: str, oid: str | None = None):
+        self._oid = oid
+        self._name = name
         register(self)
 
     def allows_op(self, op: str):
         """Return ``True`` if the algorithm allows the specified operation `op`."""
         return op in self.get_key_ops()
 
-    def can_sign(self) -> bool:
-        return self.__usage__ == 'sig'
-
-    def can_use(self, kty: str) -> bool:
-        """Return ``True`` if the algorithm can be used with the given key type."""
-        return kty in self.__key_types__
-
-    def get_cek_algorithm(self) -> Union['JSONWebAlgorithm', None]: # pragma: no cover
-        return None
+    def digestmod(self) -> str:
+        raise NotImplementedError
 
     def get_key_ops(self):
         return self.get_private_key_ops() | self.get_public_key_ops()
+
+    def get_oid(self) -> str | None:
+        return self._oid
 
     def get_private_key_ops(self):
         return self.__private_key_ops__
@@ -127,15 +129,6 @@ class JSONWebAlgorithm(Algorithm):
             ]),
             
         ])
-
-    def is_key_agreement(self) -> bool:
-        return False
-
-    def keysize(self) -> int | None:
-        raise NotImplementedError(f'Algorithm {self} does not implement constrained key sizes.')
-
-    def padding(self) -> AsymmetricPadding: # pragma: no cover
-        raise NotImplementedError
 
     def update_key(self, k: 'JSONWebKey'):
         self.validate_key(k)
@@ -168,3 +161,34 @@ class JSONWebAlgorithm(Algorithm):
 
     def __repr__(self):
         return repr(self.name)
+
+    def can_encrypt_multiple(self) -> bool:
+        return True
+
+
+# TODO: This will all the base classes for all JSONWebAlgorithm implementations.
+
+
+
+class KeyWrappingAlgorithm(JSONWebAlgorithm):
+    pass
+
+
+class KeyAgreementWithWrappingAlgorithm(JSONWebAlgorithm):
+    pass
+
+
+class DirectEncryptionAlgorithm(JSONWebAlgorithm):
+
+    def can_encrypt_multiple(self) -> bool:
+        return False
+
+
+class HybridPublicKeyIntegratedEncryption(JSONWebAlgorithm):
+
+    def can_encrypt_multiple(self) -> bool:
+        return False
+
+
+class HybridPublicKeyKeyEncryption(JSONWebAlgorithm):
+    pass

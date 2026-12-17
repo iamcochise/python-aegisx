@@ -20,6 +20,7 @@ from ._ellipticcurve import EllipticCurve
 from ._encryptionresult import EncryptionResult
 from ._generalname import parse_rfc5280_generalname
 from ._generalname import GeneralNameAnnotation
+from ._invalidcertificatechain import InvalidCertificateChain
 from ._paddingalgorithm import PaddingAlgorithm
 from ._plainbase64 import PlainBase64
 from ._ristrettoprivatekey import RistrettoPrivateKey
@@ -39,6 +40,7 @@ __all__: list[str] = [
     'EllipticCurve',
     'EncryptionResult',
     'GeneralNameAnnotation',
+    'InvalidCertificateChain',
     'PaddingAlgorithm',
     'PlainBase64',
     'RistrettoPrivateKey',

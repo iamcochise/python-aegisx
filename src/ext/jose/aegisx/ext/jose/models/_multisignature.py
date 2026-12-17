@@ -15,8 +15,8 @@ from libcanonical.utils.encoding import b64encode
 
 from aegisx.protocols import ISigner
 from aegisx.ext.jwa import JSONWebAlgorithm
-from aegisx.ext.jwk import JSONWebKey
 from aegisx.ext.jwk import JSONWebKeySigner
+from aegisx.ext.jwk.models import JSONWebKey
 from aegisx.ext.jose.types import JWSHeaderParameters
 from ._container import Container
 from ._josevalidationcontext import JOSEValidationContext

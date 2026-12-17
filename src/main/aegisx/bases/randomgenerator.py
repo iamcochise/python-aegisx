@@ -1,7 +1,21 @@
+from typing import overload
 from typing import Awaitable
+from typing import Literal
 
 
 class BaseRandomGenerator:
+
+    @overload
+    def token_bytes(self, n: int) -> bytes:
+        ...
+
+    @overload
+    def token_bytes(self, n: int, sync: Literal[True]) -> bytes:
+        ...
+
+    @overload
+    def token_bytes(self, n: int, sync: Literal[False]) -> Awaitable[bytes]:
+        ...
 
     def token_bytes(
         self,
