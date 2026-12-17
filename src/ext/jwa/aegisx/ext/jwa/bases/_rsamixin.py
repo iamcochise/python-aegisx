@@ -12,23 +12,6 @@ class RSAMixin:
     _padding: PaddingLiteral
     __key_types__: set[str] = {'RSA'}
 
-    def get_digest_algorithm(self):
-        match self._digestmod:
-            case 'sha1':
-                h = hashes.SHA1()
-            case 'sha256':
-                h = hashes.SHA256()
-            case 'sha384':
-                h = hashes.SHA384()
-            case 'sha512':
-                h = hashes.SHA512()
-            case 'none':
-                h = None
-            case _:
-                raise NotImplementedError
-        return h
-
-
     def padding(self) -> padding.AsymmetricPadding:
         match self._padding:
             case 'PSS':

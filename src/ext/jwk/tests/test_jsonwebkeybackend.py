@@ -55,17 +55,7 @@ def test_wrap_and_unwrap(alg: str, jwks: JSONWebKeySet):
     assert k.unwrap(c) == cek
 
 
-@pytest.mark.parametrize("alg", KEY_AGREEMENT_ALGORITHMS)
-@pytest.mark.parametrize("crv", SUPPORTED_CURVES + ['X448', 'X25519'])
-def test_wrap_unwrap_with_key_agreement(alg: str, crv: str):
-    k = jwk.ec(crv=crv, alg=alg)
-    p = k.as_public()
-    cek = b'1234567890ABCDEF'
-    c = p.wrap(cek)
-    assert k.unwrap(c) == cek
-
-
-@pytest.mark.parametrize("alg", DIRECT_KEY_AGREEMENT_ALGORITHMS)
+@pytest.mark.parametrize("alg", DIRECT_KEY_AGREEMENT_ALGORITHMS + KEY_AGREEMENT_ALGORITHMS)
 @pytest.mark.parametrize("enc", CONTENT_ENCRYPTION_ALGORITHMS)
 @pytest.mark.parametrize("crv", SUPPORTED_CURVES + ['X448', 'X25519'])
 def test_direct_key_agreement(alg: str, crv: str, enc: str, backend: JSONWebKeyBackend):
@@ -79,7 +69,6 @@ def test_direct_key_agreement(alg: str, crv: str, enc: str, backend: JSONWebKeyB
         enc=JSONWebAlgorithm.get(enc),
         epk=e
     )
-    print(cek1.raw().hex())
 
     cek2 = backend.derive(
         k=k,

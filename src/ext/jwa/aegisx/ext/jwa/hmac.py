@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 
 from .bases import SigningAlgorithm
 if TYPE_CHECKING:
-    from aegisx.ext.jwk import JSONWebKey
+    from aegisx.ext.jwk.models import JSONWebKey
 
 
 class HS(SigningAlgorithm):
@@ -12,14 +12,14 @@ class HS(SigningAlgorithm):
     __key_ops__ = {'sign', 'verify'}
     __usage__ = 'sig'
 
-    def __init__(self, name: str, *, digestmod: Literal['sha1','sha256','sha384','sha512']):
-        super().__init__(name)
-        self.digestmod = digestmod
-        match digestmod:
+    def __init__(self, name: str, *, digestmod: SigningAlgorithm.DigestAlgorithmLiteral):
+        super().__init__(name, digestmod=digestmod)
+        match self.digestmod:
             case 'sha1': self._min_length = 16
             case 'sha256': self._min_length = 32
             case 'sha384': self._min_length = 48
             case 'sha512': self._min_length = 64
+            case 'none': raise NotImplementedError
 
     def get_args(self) -> list[Any]:
         return [self.digestmod]

@@ -25,17 +25,12 @@ class AESContentEncryptionAlgorithm(ContentEncryptionAlgorithm):
         l: int,
         *,
         iv: int,
-        digestmod: str | None = None
+        digestmod: ContentEncryptionAlgorithm.DigestAlgorithmLiteral = 'none'
     ):
-        super().__init__(name)
-        self._digestmod = digestmod
+        super().__init__(name, digestmod=digestmod)
         self._mode = cipher
         self._iv = iv
         self._keysize = l
-
-    def digestmod(self) -> str:
-        assert self._digestmod
-        return self._digestmod
 
     @overload
     def iv(self, random: IRandomGenerator) -> bytes:
@@ -54,7 +49,7 @@ class AESContentEncryptionAlgorithm(ContentEncryptionAlgorithm):
 
     def keysize(self) -> int:
         # TODO: This hardcodes AES-CBC-HS
-        return self._keysize if not self._digestmod else self._keysize * 2
+        return self._keysize if self.digestmod == 'none' else self._keysize * 2
 
     def validate_key(self, k: 'JSONWebKey'):
         super().validate_key(k)

@@ -56,12 +56,8 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
                     for i in range(0, len(key), int(len(key)/ 2))
                 ]
 
-                hasher = hmac.new(mac_key, None, alg.digestmod())
-                hasher.update(aad)
-                hasher.update(c.iv)
-                hasher.update(c.ct)
-                hasher.update(al)
-                if not hmac.compare_digest(hasher.digest(), tag):
+                d = alg.hmac(mac_key, [aad, c.iv, c.ct, al])
+                if not hmac.compare_digest(d, tag):
                     raise NotImplementedError
 
                 decryptor = Cipher(AES(enc_key), mode=CBC(iv)).decryptor()
@@ -123,12 +119,7 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
                 #    Additional Authenticated Data A, the Initialization Vector IV,
                 #    the ciphertext [ct] computed in the previous step, and
                 #    the octet string AL defined above.
-                hasher = hmac.new(mac_key, None, alg.digestmod())
-                hasher.update(aad or b'')
-                hasher.update(iv)
-                hasher.update(ct)
-                hasher.update(al)
-                tag = hasher.digest()
+                tag = alg.hmac(mac_key, [aad or b'', iv, ct, al])
                 result = EncryptionResult(enc=alg, ct=ct, aad=aad, tag=tag, iv=iv)
             case 'GCM':
                 iv = alg.iv(self.random)
@@ -225,14 +216,6 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         elif isinstance(alg, AESKeyWrapAlgorithm):
             ct = aes_key_wrap(k.raw(), cek)
             result = EncryptionResult(enc=alg, ct=ct)
-        elif isinstance(alg, KeyAgreementWithWrappingAlgorithm):
-            epk = k.generate()
-            kek = self.derive(k, epk, alg, enc)
-            assert kek.length == alg.keysize()
-            assert kek.alg
-            result = self.wrap(kek, cek, alg=kek.alg)
-            result.enc = alg
-            result.epk = epk.as_public()
         else:
             raise NotImplementedError(alg)
         return result

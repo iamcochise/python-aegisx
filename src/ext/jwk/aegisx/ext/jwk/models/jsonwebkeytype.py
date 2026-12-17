@@ -349,9 +349,6 @@ class JSONWebKeyType(pydantic.BaseModel, Generic[K, O, U]):
             case False:
                 return self.private_key()
 
-    def get_key_type_oid(self) -> str | None:
-        return self.__oid__
-
     def is_private(self) -> bool:
         return not self.is_public()
 

@@ -90,7 +90,13 @@ class JSONWebAlgorithm(Algorithm):
         })
         return schema
 
-    def __init__(self, name: str, oid: str | None = None):
+    def __init__(
+        self,
+        name: str,
+        oid: str | None = None,
+        digestmod: Algorithm.DigestAlgorithmLiteral = 'none'
+    ):
+        super().__init__(digestmod=digestmod)
         self._oid = oid
         self._name = name
         register(self)
@@ -98,9 +104,6 @@ class JSONWebAlgorithm(Algorithm):
     def allows_op(self, op: str):
         """Return ``True`` if the algorithm allows the specified operation `op`."""
         return op in self.get_key_ops()
-
-    def digestmod(self) -> str:
-        raise NotImplementedError
 
     def get_key_ops(self):
         return self.get_private_key_ops() | self.get_public_key_ops()

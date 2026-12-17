@@ -10,10 +10,10 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives import hashes
 
 from aegisx.types import EllipticCurve
-from aegisx.core.crypto.utils import normalize_ec_signature
 from .bases import SigningAlgorithm
+from .utils import normalize_ec_signature
 if TYPE_CHECKING:
-    from aegisx.ext.jwk import JSONWebKey
+    from aegisx.ext.jwk.models import JSONWebKey
 
 
 class ES(SigningAlgorithm):

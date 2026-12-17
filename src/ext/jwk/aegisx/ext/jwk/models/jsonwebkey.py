@@ -130,17 +130,6 @@ class JSONWebKey(
         return self.root.length()
 
     @property
-    def name(self) -> str | None:
-        """Symbolic identifier for the :class:`JSONWebKey`. This is the same value
-        as :attr:`kid`.
-        """
-        return self.kid
-
-    @property
-    def oid(self):
-        return self.root.get_key_type_oid()
-
-    @property
     def use(self):
         """The ``use`` (public key use) claim of the JWK. Is either ``'enc'``, ``'sig'``
         or ``None``.
@@ -425,6 +414,7 @@ class JSONWebKey(
         alg = self.__get_alg(alg)
         return self._backend.verify(self, signature, message, alg=alg)
 
+    @requires(use='enc', op='wrapKey')
     def wrap(
         self,
         cek: bytes,
@@ -441,6 +431,7 @@ class JSONWebKey(
         alg = self.__get_alg(alg)
         return self._backend.wrap(self, cek, alg=alg, enc=enc, aad=aad)
 
+    @requires(use='enc', op='unwrapKey')
     def unwrap(
         self,
         c: EncryptionResult,

@@ -11,9 +11,9 @@ class RSAKeyEncryptionAlgorithm(KeyEncryptionAlgorithm, RSAMixin):
         self,
         name: str,
         padding: RSAMixin.PaddingLiteral,
-        digestmod: RSAMixin.DigestModLiteral = 'none'
+        digestmod: KeyEncryptionAlgorithm.DigestAlgorithmLiteral = 'none'
     ):
-        super().__init__(name=name)
+        super().__init__(name=name, digestmod=digestmod)
         self._padding = padding
         self._digestmod = digestmod
 
