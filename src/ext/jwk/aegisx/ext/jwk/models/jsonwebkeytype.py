@@ -29,6 +29,7 @@ U = TypeVar('U', bound=KeyUseType, default=Literal['sig', 'enc'])
 
 
 class JSONWebKeyType(pydantic.BaseModel, Generic[K, O, U]):
+    __oid__: ClassVar[str | None] = None
     __thumbprint_claims__: ClassVar[list[str]]
     __algorithms__: ClassVar[list[str]]
     __public__: ClassVar[bool]
@@ -337,12 +338,19 @@ class JSONWebKeyType(pydantic.BaseModel, Generic[K, O, U]):
     def as_public(self) -> 'JSONWebKeyType[K, O, U]':
         raise NotImplementedError
 
+    def generate(self) -> Any:
+        """Generate a new :class:`JSONWebKey` of the same type."""
+        raise NotImplementedError(f'Key generation is not implemented for {repr(self.kty)}.')
+
     def get_key_implementation(self) -> Any:
         match self.is_public():
             case True:
                 return self.public_key()
             case False:
                 return self.private_key()
+
+    def get_key_type_oid(self) -> str | None:
+        return self.__oid__
 
     def is_private(self) -> bool:
         return not self.is_public()

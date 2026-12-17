@@ -8,12 +8,21 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.ciphers import Cipher
 from cryptography.hazmat.primitives.ciphers.algorithms import AES
 from cryptography.hazmat.primitives.ciphers.modes import CBC
+from cryptography.hazmat.primitives.keywrap import aes_key_wrap
+from cryptography.hazmat.primitives.keywrap import aes_key_unwrap
+from libcanonical.types import Base64
 
 from aegisx.bases import CryptographyBackend
 from aegisx.protocols import IRandomGenerator
 from aegisx.core.random import RandomGenerator
-from aegisx.ext.jwa import AESEncryptionAlgorithm
+from aegisx.ext.jwa import AESContentEncryptionAlgorithm
+from aegisx.ext.jwa import AESKeyEncryptionAlgorithm
+from aegisx.ext.jwa import AESKeyWrapAlgorithm
+from aegisx.ext.jwa import KeyAgreementAlgorithm
+from aegisx.ext.jwa import KeyAgreementWithWrappingAlgorithm
 from aegisx.ext.jwa import JSONWebAlgorithm
+from aegisx.ext.jwa import RSAKeyEncryptionAlgorithm
+from aegisx.ext.jwa.utils import SharedKeyDeriver
 from .models import EncryptionResult
 from .types import SigningPrivateKeyTypes
 from .types import SigningPublicKeyTypes
@@ -25,6 +34,7 @@ __all__: list[str] = ['JSONWebKeyBackend']
 
 
 class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, EncryptionResult]):
+    deriver: SharedKeyDeriver = SharedKeyDeriver()
 
     def __init__(self, random: IRandomGenerator | None = None):
         self.random = random or RandomGenerator() # type: ignore
@@ -32,7 +42,7 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
     def decrypt_sync(self, k: 'JSONWebKey', c: EncryptionResult) -> bytes:
         assert c.iv
         assert c.tag
-        assert isinstance(c.enc, AESEncryptionAlgorithm)
+        assert isinstance(c.enc, (AESKeyEncryptionAlgorithm, AESContentEncryptionAlgorithm))
         aad = c.aad or b''
         tag = c.tag or b''
         iv = c.iv or b''
@@ -76,8 +86,8 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
     ) -> EncryptionResult:
         assert k.is_private()
         assert k.is_symmetric()
+        assert isinstance(alg, (AESContentEncryptionAlgorithm, AESKeyEncryptionAlgorithm))
         # In RFC 7518 all content encryption algorithms are AES.
-        assert isinstance(alg, AESEncryptionAlgorithm)
         match alg.mode:
             case 'CBC':
                 # 1. The secondary keys MAC_KEY and ENC_KEY are generated from
@@ -93,7 +103,7 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
 
                 # 2. The IV used is a 128-bit value generated randomly or
                 #    pseudorandomly for use in the cipher.
-                iv = self.random.token_bytes(alg.iv)
+                iv = alg.iv(self.random)
 
                 # 3. The plaintext is CBC encrypted using PKCS #7 padding
                 #     using ENC_KEY as the key and the IV.  We denote the
@@ -121,7 +131,7 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
                 tag = hasher.digest()
                 result = EncryptionResult(enc=alg, ct=ct, aad=aad, tag=tag, iv=iv)
             case 'GCM':
-                iv = self.random.token_bytes(alg.iv)
+                iv = alg.iv(self.random)
                 cipher = AESGCM(k.raw())
                 result = cipher.encrypt(iv, pt, aad)
                 ct, tag = result[:len(result) -16], result[-16:]
@@ -170,6 +180,28 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
     ) -> bool:
         return self.verify_sync(k, signature, message, alg=alg)
 
+    def unwrap(
+        self, k: 'JSONWebKey',
+        c: EncryptionResult,
+        alg: JSONWebAlgorithm | None = None
+    ) -> bytes:
+        alg = alg or c.enc
+        assert alg.is_compatible(k)
+        if isinstance(alg, RSAKeyEncryptionAlgorithm):
+            pt = k.impl.decrypt(c.ct, *alg)
+        elif isinstance(alg, AESKeyEncryptionAlgorithm):
+            pt = self.decrypt(k, c)
+        elif isinstance(alg, AESKeyWrapAlgorithm):
+            pt = aes_key_unwrap(k.raw(), c.ct)
+        elif isinstance(alg, KeyAgreementWithWrappingAlgorithm):
+            assert c.epk is not None
+            kek = self.derive(k, c.epk, alg)
+            assert kek.length == alg.keysize()
+            pt = self.unwrap(kek, c, alg=kek.alg)
+        else:
+            raise NotImplementedError(alg)
+        return pt
+
     def wrap(
         self,
         k: 'JSONWebKey',
@@ -182,20 +214,45 @@ class JSONWebKeyBackend(CryptographyBackend['JSONWebKey', JSONWebAlgorithm, Encr
         """Wrap a symmetric CEK (or directly seal plaintext for integrated HPKE)
         for recipient key `k` using `alg`.
         """
-        if alg.is_direct() or alg.is_direct_key_agreement():
-            raise ValueError(
-                f'Algorithm {alg} uses direct encryption or direct key agreement '
-                'and cannot wrap a CEK.'
-            )
-        match k.kty:
-            case 'RSA':
-                k.impl.encrypt(cek, *alg)
-            case 'EC' | 'OKP':
-                assert alg.is_key_agreement()
-                raise NotImplementedError
-            case 'oct':
-                assert not alg.is_key_agreement()
-                raise NotImplementedError
-            case 'AKP':
-                assert not alg.is_key_agreement()
-                raise NotImplementedError
+        assert alg.is_compatible(k)
+        iv = tag = None
+        if isinstance(alg, RSAKeyEncryptionAlgorithm):
+            assert not aad
+            ct = k.impl.encrypt(cek, *alg)
+            result = EncryptionResult(enc=alg, ct=ct, iv=iv, tag=tag, aad=aad)
+        elif isinstance(alg, AESKeyEncryptionAlgorithm):
+            result = self.encrypt(k, cek, alg=alg)
+        elif isinstance(alg, AESKeyWrapAlgorithm):
+            ct = aes_key_wrap(k.raw(), cek)
+            result = EncryptionResult(enc=alg, ct=ct)
+        elif isinstance(alg, KeyAgreementWithWrappingAlgorithm):
+            epk = k.generate()
+            kek = self.derive(k, epk, alg, enc)
+            assert kek.length == alg.keysize()
+            assert kek.alg
+            result = self.wrap(kek, cek, alg=kek.alg)
+            result.enc = alg
+            result.epk = epk.as_public()
+        else:
+            raise NotImplementedError(alg)
+        return result
+
+    def derive(
+        self,
+        k: 'JSONWebKey',
+        epk: 'JSONWebKey',
+        alg: KeyAgreementWithWrappingAlgorithm | KeyAgreementAlgorithm,
+        enc: JSONWebAlgorithm | None = None
+    ):
+        s = self.deriver.derive(
+            epk.impl if k.is_public() else k.impl,
+            p=k.impl if k.is_public() else epk.impl,
+            alg=alg,
+            enc=enc
+        )
+        return type(epk).model_validate({
+            'k': Base64(bytes(s)),
+            'alg': enc or alg.enc,
+            'kty': 'oct',
+            'use': 'enc'
+        })

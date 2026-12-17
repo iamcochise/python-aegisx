@@ -75,6 +75,10 @@ class EllipticCurvePublicKey(
             extra='ignore'
         )
 
+    def generate(self):
+        assert self.crv.curve_class
+        return ec.generate_private_key(curve=self.crv.curve_class())
+
     def is_public(self) -> bool:
         return True
 

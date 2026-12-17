@@ -12,7 +12,7 @@ from aegisx.ext import jwk
     ({'kty': 'EC', 'crv': 'P-256'}),
     ({'kty': 'EC', 'crv': 'P-384'}),
     ({'kty': 'EC', 'crv': 'P-521'}),
-    ({'kty': 'EC', 'crv': 'P-256K'}),
+    ({'kty': 'EC', 'crv': 'secp256k1'}),
     ({'kty': 'OKP', 'crv': 'Ed448'}),
     ({'kty': 'OKP', 'crv': 'Ed25519'}),
     ({'kty': 'OKP', 'crv': 'X448'}),
@@ -23,8 +23,8 @@ from aegisx.ext import jwk
 ])
 def test_parse_key(params: dict[str, Any]):
     k1 = JWK.generate(**params) # type: ignore
-    k2 = jwk.models.JSONWebKey.model_validate_json(k1.export())
+    k2 = jwk.models.JSONWebKey.model_validate_json(k1.export()) # type: ignore
     d1 = k1.export(as_dict=True)
-    d2 = k2.model_dump(mode='json', by_alias=True)
+    d2 = k2.model_dump(mode='json', by_alias=True) # type: ignore
     for claim, value in d1.items():
         assert d2[claim] == value

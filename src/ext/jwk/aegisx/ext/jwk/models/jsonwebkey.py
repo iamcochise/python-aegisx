@@ -21,6 +21,7 @@ from .dilithiumpublickey import DilithiumPublicKey
 from .dilithiumprivatekey import DilithiumPrivateKey
 from .edwardscurveprivatekey import EdwardsCurvePrivateKey
 from .edwardscurvepublickey import EdwardsCurvePublicKey
+from .encryptionresult import EncryptionResult
 from .ellipticcurveprivatekey import EllipticCurvePrivateKey
 from .ellipticcurvepublickey import EllipticCurvePublicKey
 from .kyberprivatekey import KyberPrivateKey
@@ -136,6 +137,10 @@ class JSONWebKey(
         return self.kid
 
     @property
+    def oid(self):
+        return self.root.get_key_type_oid()
+
+    @property
     def use(self):
         """The ``use`` (public key use) claim of the JWK. Is either ``'enc'``, ``'sig'``
         or ``None``.
@@ -197,6 +202,7 @@ class JSONWebKey(
                         f'Key does not allow "{op}" operations.'
                     )
                 if op is not None and self.key_ops and op not in self.key_ops:
+                    print(self.key_ops)
                     raise ForbiddenKeyOperation(
                         f'Key does not allow the "{op}" operation.'
                     )
@@ -324,6 +330,11 @@ class JSONWebKey(
             exclude_unset=True
         )
 
+    def generate(self) -> Self:
+        """Generate a new :class:`JSONWebKey` of the same type."""
+        k = self.root.generate()
+        return self.model_validate({'key': k})
+
     def is_elliptic_curve(self):
         """Return ``True`` if the key type is ``'EC'`` or ``'OKP'``."""
         return self.root.kty == 'EC'
@@ -385,7 +396,6 @@ class JSONWebKey(
         or :exc:`~aegisx.ext.jwk.types.ForbiddenKeyOperation` are raised otherwise.
         """
         alg = self.__get_alg(alg)
-        alg.validate_op(self, 'sign')
         return self._backend.sign(self, message, alg=alg)
 
     def thumbprint(
@@ -413,10 +423,8 @@ class JSONWebKey(
         or :exc:`~aegisx.ext.jwk.types.ForbiddenKeyOperation` are raised otherwise.
         """
         alg = self.__get_alg(alg)
-        alg.validate_op(self, op='verify')
         return self._backend.verify(self, signature, message, alg=alg)
 
-    @requires(op='wrapKey', use='enc')
     def wrap(
         self,
         cek: bytes,
@@ -429,14 +437,16 @@ class JSONWebKey(
         is ``None``, the algorithm specified by the :attr:`alg` claim is used, or
         a :exc:`ValueError` is raised if the :class:`JSONWebKey` did not specify
         the `alg` claim.
-
-        If :attr:`use` or :attr:`key_ops` are set, then they must allow wrap operations
-        (values ``enc`` and ``wrapKey`` respectively). A :exc:`~aegisx.ext.jwk.types.ForbiddenKeyUse`
-        or :exc:`~aegisx.ext.jwk.types.ForbiddenKeyOperation` are raised otherwise.
         """
         alg = self.__get_alg(alg)
-        alg.validate_op(self, op='wrapKey')
         return self._backend.wrap(self, cek, alg=alg, enc=enc, aad=aad)
+
+    def unwrap(
+        self,
+        c: EncryptionResult,
+    ):
+        """Unwrap the content encryption key in `c`."""
+        return self._backend.unwrap(self, c)
 
     def __get_alg(self, alg: JSONWebAlgorithm | None):
         if not (alg := alg or self.alg):

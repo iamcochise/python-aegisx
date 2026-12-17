@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Any, Literal
 
 import pydantic
 from cryptography.hazmat.primitives import serialization
@@ -54,6 +54,15 @@ class EdwardsCurvePublicKey(
             {**self.model_dump(), 'key_ops': key_ops},
             extra='ignore'
         )
+
+    def generate(self) -> Any:
+        match str(self.crv):
+            case 'Ed448': k = ed448.Ed448PrivateKey.generate()
+            case 'Ed25519': k = ed25519.Ed25519PrivateKey.generate()
+            case 'X448': k = x448.X448PrivateKey.generate()
+            case 'X25519': k = x25519.X25519PrivateKey.generate()
+            case _: raise NotImplementedError
+        return k
 
     def is_public(self) -> bool:
         return True

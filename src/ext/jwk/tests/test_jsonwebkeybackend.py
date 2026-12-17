@@ -1,11 +1,16 @@
 import pytest
 
 from aegisx.bases import CryptographyBackend
+from aegisx.ext import jwk
+from aegisx.ext.jwa import JSONWebAlgorithm
 from aegisx.ext.jwk import JSONWebKeyBackend
 from aegisx.ext.jwk.models import JSONWebKeySet
 from aegisx.ext.jwk.testing import CONTENT_ENCRYPTION_ALGORITHMS
+from aegisx.ext.jwk.testing import DIRECT_KEY_AGREEMENT_ALGORITHMS
+from aegisx.ext.jwk.testing import KEY_AGREEMENT_ALGORITHMS
 from aegisx.ext.jwk.testing import KEY_WRAPPING_ALGORITHMS
 from aegisx.ext.jwk.testing import SIGNING_ALGORITHMS
+from aegisx.ext.jwk.testing import SUPPORTED_CURVES
 
 
 @pytest.fixture
@@ -45,4 +50,41 @@ def test_wrap_and_unwrap(alg: str, jwks: JSONWebKeySet):
     k = p = jwks[alg]
     if not k.is_symmetric():
         p = k.as_public()
-    p.wrap(b'hello world')
+    cek = b'1234567890ABCDEF'
+    c = p.wrap(cek)
+    assert k.unwrap(c) == cek
+
+
+@pytest.mark.parametrize("alg", KEY_AGREEMENT_ALGORITHMS)
+@pytest.mark.parametrize("crv", SUPPORTED_CURVES + ['X448', 'X25519'])
+def test_wrap_unwrap_with_key_agreement(alg: str, crv: str):
+    k = jwk.ec(crv=crv, alg=alg)
+    p = k.as_public()
+    cek = b'1234567890ABCDEF'
+    c = p.wrap(cek)
+    assert k.unwrap(c) == cek
+
+
+@pytest.mark.parametrize("alg", DIRECT_KEY_AGREEMENT_ALGORITHMS)
+@pytest.mark.parametrize("enc", CONTENT_ENCRYPTION_ALGORITHMS)
+@pytest.mark.parametrize("crv", SUPPORTED_CURVES + ['X448', 'X25519'])
+def test_direct_key_agreement(alg: str, crv: str, enc: str, backend: JSONWebKeyBackend):
+    k = jwk.ec(crv=crv, alg=alg)
+    p = k.as_public()
+    e = k.generate()
+
+    cek1 = backend.derive(
+        k=p,
+        alg=JSONWebAlgorithm.get(alg), # type: ignore
+        enc=JSONWebAlgorithm.get(enc),
+        epk=e
+    )
+    print(cek1.raw().hex())
+
+    cek2 = backend.derive(
+        k=k,
+        alg=JSONWebAlgorithm.get(alg), # type: ignore
+        enc=JSONWebAlgorithm.get(enc),
+        epk=e.as_public()
+    )
+    assert cek1 == cek2

@@ -30,5 +30,7 @@ __all__: list[str] = [
     'RSAPrivateKey',
     'RSAPublicKey',
     'SymmetricEncryptionKey',
-    'SymmetricSigningKey'
+    'SymmetricSigningKey',
 ]
+
+EncryptionResult.model_rebuild()
