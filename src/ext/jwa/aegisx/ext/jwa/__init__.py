@@ -93,21 +93,21 @@ from .bases import KeyAgreementAlgorithm
 from .bases import KeyAgreementWithWrappingAlgorithm
 from .bases import KeyEncryptionAlgorithm
 from .bases import JSONWebAlgorithm
-from .dilithium import MLDSA
-from .ec import ES
-from .ec import ES as ECDSA
-from .ed import EdwardsCurveDSA
-from .hmac import HS
-from .hpke import HPKE
-from .pbes import PBES
+from ._dilithium import MLDSA
+from ._ec import ES
+from ._ec import ES as ECDSA
+from ._ed import EdwardsCurveDSA
+from ._hmac import HS
+from ._hpke import HPKE
+from ._pbes import PBES
 from .registry import compatible
 from .registry import get
 from ._aescontentencryptionalgorithm import AESContentEncryptionAlgorithm
 from ._aeskeyencryptionalgorithm import AESKeyEncryptionAlgorithm
 from ._aeskeywrapalgorithm import AESKeyWrapAlgorithm
-from ._rsa import RSAKeyEncryptionAlgorithm
-from .rsa import PS
-from .rsa import RS
+from ._rsaencryption import RSAKeyEncryptionAlgorithm
+from ._rsasigning import PS
+from ._rsasigning import RS
 
 
 __all__: list[str] = [
@@ -174,12 +174,12 @@ HS256           = HS('HS256', digestmod='sha256')
 HS384           = HS('HS384', digestmod='sha384')
 HS512           = HS('HS512', digestmod='sha512')
 #RS1             = RS('RS1', digestalg='sha1')
-RS256           = RS('RS256', digestalg='sha256', oid='1.2.840.113549.1.1.11')
-RS384           = RS('RS384', digestalg='sha384', oid='1.2.840.113549.1.1.12')
-RS512           = RS('RS512', digestalg='sha512', oid='1.2.840.113549.1.1.13')
-PS256           = PS('PS256', digestalg='sha256')
-PS384           = PS('PS384', digestalg='sha384')
-PS512           = PS('PS512', digestalg='sha512')
+RS256           = RS('RS256', digestmod='sha256', oid='1.2.840.113549.1.1.11')
+RS384           = RS('RS384', digestmod='sha384', oid='1.2.840.113549.1.1.12')
+RS512           = RS('RS512', digestmod='sha512', oid='1.2.840.113549.1.1.13')
+PS256           = PS('PS256', digestmod='sha256')
+PS384           = PS('PS384', digestmod='sha384')
+PS512           = PS('PS512', digestmod='sha512')
 ES256           = ES('ES256', crv='P-256', digestalg='sha256', oid='1.2.840.10045.4.3.2')
 ES384           = ES('ES384', crv='P-384', digestalg='sha384', oid='1.2.840.10045.4.3.3')
 ES512           = ES('ES512', crv='P-521', digestalg='sha512', oid='1.2.840.10045.4.3.4')

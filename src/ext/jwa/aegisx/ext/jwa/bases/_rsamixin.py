@@ -1,14 +1,12 @@
 from typing import Literal
 from typing import TypeAlias
 
-from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
 
 class RSAMixin:
     DigestModLiteral: TypeAlias = Literal['sha1', 'sha256', 'sha384', 'sha512', 'none']
     PaddingLiteral: TypeAlias = Literal['PKCSv1.5', 'PSS', 'OAEP']
-    _digestmod: DigestModLiteral = 'none'
     _padding: PaddingLiteral
     __key_types__: set[str] = {'RSA'}
 

@@ -96,8 +96,7 @@ class JSONWebAlgorithm(Algorithm):
         oid: str | None = None,
         digestmod: Algorithm.DigestAlgorithmLiteral = 'none'
     ):
-        super().__init__(digestmod=digestmod)
-        self._oid = oid
+        super().__init__(digestmod=digestmod, oid=oid)
         self._name = name
         register(self)
 

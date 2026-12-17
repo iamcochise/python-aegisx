@@ -33,8 +33,13 @@ class Algorithm(ABC):
     def oid(self):
         return self.get_oid()
 
-    def __init__(self, digestmod: DigestAlgorithmLiteral = 'none') -> None:
+    def __init__(
+        self,
+        digestmod: DigestAlgorithmLiteral = 'none',
+        oid: str | None = None
+    ) -> None:
         self._digestmod = digestmod
+        self._oid = oid
 
     def can_encrypt(self) -> bool:
         raise NotImplementedError

@@ -7,7 +7,7 @@ from pyasn1_modules import rfc5280
 
 from .bases import SigningAlgorithm
 if TYPE_CHECKING:
-    from aegisx.ext.jwk import JSONWebKey
+    from aegisx.ext.jwk.models import JSONWebKey
 
 
 class EdwardsCurveDSA(SigningAlgorithm):
