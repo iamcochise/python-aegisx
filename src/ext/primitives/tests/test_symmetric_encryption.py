@@ -1,5 +1,3 @@
-import pytest
-
 from aegisx.ext.primitives import SymmetricEncryptionKey
 
 
